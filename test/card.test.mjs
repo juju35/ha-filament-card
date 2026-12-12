@@ -87,6 +87,30 @@ test("nothing to check: the stock tab opens first, the pill says all is fine", a
   assert.match(html(card), /Nothing to check/);
 });
 
+test("many materials: the most stocked by name, the rest gathered; long lists say how many more", async () => {
+  const by = { PLA: 12, PETG: 7, TPU: 3, ABS: 2, ASA: 2, PC: 1, PA: 1, "PLA-CF": 1 };
+  const many = Array.from({ length: 8 }, (_, i) => `Brand PLA Color ${i + 1} (${50 + i}g)`);
+  const { card } = await newCard(
+    { default_tab: "stock" },
+    {
+      overrides: {
+        "sensor.filament_manager_total_spools": { state: "29", attributes: { by_material: by } },
+        "sensor.filament_manager_low_stock_spools": { state: "8", attributes: { threshold_pct: 20, spools: many } },
+      },
+    },
+  );
+  const h = html(card);
+  for (const k of ["PLA", "PETG", "TPU", "ABS"]) assert.match(h, new RegExp(`<b>${k}</b>`));
+  assert.doesNotMatch(h, /<b>PC<\/b>/);
+  assert.match(h, /<b>4 other materials<\/b><\/span><span class="lv">5 in stock/);
+  assert.equal((h.match(/class="split"[\s\S]*?<\/div><\/div>/)[0].match(/flex:/g) || []).length, 5);
+  click(card, { action: "tab", tab: "alerts" });
+  assert.match(html(card), /\+ 3 more/);
+  const { card: few } = await newCard({ default_tab: "stock", max_items: 20 }, { overrides: { "sensor.filament_manager_total_spools": { state: "29", attributes: { by_material: by } } } });
+  assert.match(html(few), /<b>PLA-CF<\/b>/);
+  assert.doesNotMatch(html(few), /other materials/);
+});
+
 test("the tabs switch, default_tab and tabs choose what is shown, leaving the page goes back to the default", async () => {
   const { card } = await newCard();
   click(card, { action: "tab", tab: "stock" });

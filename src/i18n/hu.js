@@ -73,4 +73,6 @@ export default {
   currency: "Pénznem",
   language: "Nyelv",
   lang_auto: "Automatikus (Home Assistant)",
+  others_n: "{n} további anyag",
+  more_n: "+ még {n}",
 };

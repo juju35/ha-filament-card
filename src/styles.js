@@ -94,6 +94,7 @@ export const FULL_STYLE = `
   .lines > div { display: flex; align-items: center; gap: 10px; padding: 8px 0; min-width: 0; }
   .lines > div + div { border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); }
   .lines .ln { flex: 1; font-weight: 400; }
+  .lines .ln.more, .row .rs.more { color: var(--secondary-text-color); font-weight: 500; }
   .lines .lv { font-size: 13px; white-space: nowrap; color: var(--secondary-text-color); }
   .lines .lv.strong { color: color-mix(in srgb, var(--c) 75%, var(--primary-text-color)); font-weight: 600; }
   .lines .le { font-size: 13px; color: var(--secondary-text-color); white-space: nowrap; min-width: 64px; text-align: right; }

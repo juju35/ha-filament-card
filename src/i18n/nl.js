@@ -73,4 +73,6 @@ export default {
   currency: "Valuta",
   language: "Taal",
   lang_auto: "Automatisch (Home Assistant)",
+  others_n: "{n} andere materialen",
+  more_n: "+ {n} meer",
 };

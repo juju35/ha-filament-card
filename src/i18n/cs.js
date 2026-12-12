@@ -73,4 +73,6 @@ export default {
   currency: "Měna",
   language: "Jazyk",
   lang_auto: "Automaticky (Home Assistant)",
+  others_n: "Další materiály: {n}",
+  more_n: "+ další {n}",
 };

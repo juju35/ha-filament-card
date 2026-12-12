@@ -41,6 +41,8 @@ export const MATERIAL_COLORS = {
   PVA: "#e64980",
   HIPS: "#74b816",
 };
+// The "others" of a long list of materials.
+export const OTHERS_COLOR = "#adb5bd";
 export const OTHER_COLORS = ["#ae3ec9", "#f76707", "#1098ad", "#5c940d", "#c2255c", "#495057"];
 
 export const ICONS = {

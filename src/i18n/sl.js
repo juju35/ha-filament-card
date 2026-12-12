@@ -73,4 +73,6 @@ export default {
   currency: "Valuta",
   language: "Jezik",
   lang_auto: "Samodejno (Home Assistant)",
+  others_n: "Drugi materiali: {n}",
+  more_n: "+ še {n}",
 };

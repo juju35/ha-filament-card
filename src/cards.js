@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Cards
 // ---------------------------------------------------------------------------
-import { DEFAULT_DAYS, DEFAULT_MAX_ITEMS, HISTORY_TTL, ICONS, TABS } from "./core.js";
+import { DEFAULT_DAYS, DEFAULT_MAX_ITEMS, HISTORY_TTL, ICONS, OTHERS_COLOR, TABS } from "./core.js";
 import { byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
 import { found, managerPath, sourcesOf } from "./entity-discovery.js";
 import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, sceneSvg } from "./styles.js";
@@ -532,26 +532,30 @@ export class FilamentCard extends HTMLElement {
     const row = (status, name, sub, action, entity) =>
       `<div class="row s-${status}${entity ? ` clickable" role="button" tabindex="0" data-entity="${esc(entity)}` : ""}"><span class="dot"></span><div class="rt"><div class="rn">${esc(name)}</div><div class="rs">${esc(sub)}</div></div>${action}</div>`;
     const trays = m.unmatched.trays.length ? m.unmatched.trays : m.unmatched.count ? [{ printer: "", slot: this._t("ams_trays", { n: m.unmatched.count }), material: "" }] : [];
+    const extra = (n, status) => (n > 0 ? `<div class="row s-${status}"><span class="dot"></span><div class="rt"><div class="rs more">${esc(this._t("more_n", { n }))}</div></div></div>` : "");
     for (const tr of trays.slice(0, max)) {
       const name = [this._t("ams"), tr.printer, tr.slot].filter(Boolean).join(" · ");
       const sub = tr.material ? this._t("no_spool_for", { material: tr.material }) : this._t("no_spool");
       rows.push(row("alert", name, sub, this._action(this._t("assign"), "alert"), this._managerPath ? null : m.s.unmatched));
     }
+    rows.push(extra(trays.length - max, "alert"));
     const jobs = m.pending.jobs.length ? m.pending.jobs : m.pending.count ? [this._t("prints_n", { n: m.pending.count })] : [];
     for (const job of jobs.slice(0, max)) rows.push(row("info", job, this._t("usage_to_confirm"), this._action(this._t("review"), "info"), this._managerPath ? null : m.s.pending));
+    rows.push(extra(jobs.length - max, "info"));
     const spools = m.low.spools.length ? m.low.spools : m.low.count ? [{ name: this._t("spools", { n: m.low.count }), grams: null }] : [];
+    const more = (n) => (n > 0 ? `<div class="s-idle"><span class="ln more">${esc(this._t("more_n", { n }))}</span></div>` : "");
     const low = spools
       .slice(0, max)
       .map(
         (sp) =>
           `<div class="s-warn"><span class="dot"></span><span class="ln">${esc(sp.name)}</span>${sp.grams !== null ? `<span class="lv strong">${esc(fmtGrams(sp.grams, locale))}</span>` : ""}</div>`,
       )
-      .join("");
+      .join("") + more(spools.length - max);
     if (low) {
       const head = m.low.threshold !== null ? `<div class="head"><b>${esc(this._t("below", { pct: fmtNum(m.low.threshold, 0, locale) }))}</b><span></span></div>` : "";
       rows.push(`<div class="low-block">${head}<div class="lines${m.s.low_stock ? ` clickable" role="button" tabindex="0" data-entity="${esc(m.s.low_stock)}` : ""}">${low}</div></div>`);
     }
-    if (!rows.length) return `<div class="empty">${svgIcon(ICONS.check)}<span>${esc(this._t("nothing_to_check"))}</span></div>`;
+    if (!rows.join("")) return `<div class="empty">${svgIcon(ICONS.check)}<span>${esc(this._t("nothing_to_check"))}</span></div>`;
     return rows.join("");
   }
 
@@ -562,17 +566,26 @@ export class FilamentCard extends HTMLElement {
     const mats = [...m.total.by.map(([k]) => k), ...m.consumed.by.map(([k]) => k).filter((k) => !m.total.by.some(([x]) => x === k))];
     if (!mats.length && !m.total.count) return `<div class="empty">${svgIcon(ICONS.check)}<span>${esc(this._t("no_spools"))}</span></div>`;
     const inStock = new Map(m.total.by);
-    const split = m.total.by.length ? `<div class="split">${m.total.by.map(([k, v]) => `<div style="flex:${v};background:${materialColor(k)}" title="${esc(`${k} · ${v}`)}"></div>`).join("")}</div>` : "";
+    // Many materials: the most stocked ones by name, the rest gathered in one "others" segment and row.
+    const max = this._max();
+    const shown = mats.slice(0, mats.length > max ? max - 1 : max);
+    const rest = mats.slice(shown.length);
+    const sum = (map, keys) => keys.reduce((n, k) => n + (map.get(k) ?? 0), 0);
+    const restStock = sum(inStock, rest);
+    const segs = m.total.by.filter(([k]) => shown.includes(k));
+    const split = m.total.by.length
+      ? `<div class="split">${segs.map(([k, v]) => `<div style="flex:${v};background:${materialColor(k)}" title="${esc(`${k} · ${v}`)}"></div>`).join("")}${
+          restStock ? `<div style="flex:${restStock};background:${OTHERS_COLOR}" title="${esc(this._t("others_n", { n: rest.length }))}"></div>` : ""
+        }</div>`
+      : "";
     const head = `<div class="head"><b>${esc(this._t("in_stock_by_material"))}</b><span>${esc(this._t(m.total.count === 1 ? "spool_one" : "spools", { n: fmtNum(m.total.count, 0, locale) }))}</span></div>`;
-    const lines = mats
-      .slice(0, Math.max(this._max(), 4))
-      .map(
-        (k) =>
-          `<div><span class="dot" style="background:${materialColor(k)}"></span><span class="ln"><b>${esc(k)}</b></span><span class="lv">${esc(
-            this._t("n_in_stock", { n: fmtNum(inStock.get(k) ?? 0, 0, locale) }),
-          )}</span><span class="le">${esc(this._t("n_empty", { n: fmtNum(empty.get(k) ?? 0, 0, locale) }))}</span></div>`,
-      )
-      .join("");
+    const line = (dot, name, stock, emptyN) =>
+      `<div><span class="dot" style="background:${dot}"></span><span class="ln"><b>${esc(name)}</b></span><span class="lv">${esc(
+        this._t("n_in_stock", { n: fmtNum(stock, 0, locale) }),
+      )}</span><span class="le">${esc(this._t("n_empty", { n: fmtNum(emptyN, 0, locale) }))}</span></div>`;
+    const lines =
+      shown.map((k) => line(materialColor(k), k, inStock.get(k) ?? 0, empty.get(k) ?? 0)).join("") +
+      (rest.length ? line(OTHERS_COLOR, this._t("others_n", { n: rest.length }), restStock, sum(empty, rest)) : "");
     const open = this._managerPath ? `<div>${this._action(this._t("open_manager"), "info")}</div>` : "";
     return `<div class="tile${m.s.total ? ` clickable" role="button" tabindex="0" data-entity="${esc(m.s.total)}` : ""}">${head}${split}</div>${lines ? `<div class="lines">${lines}</div>` : ""}${open}`;
   }

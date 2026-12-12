@@ -73,4 +73,6 @@ export default {
   currency: "Valūta",
   language: "Valoda",
   lang_auto: "Automātiski (Home Assistant)",
+  others_n: "Citi materiāli: {n}",
+  more_n: "+ vēl {n}",
 };

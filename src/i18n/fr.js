@@ -73,4 +73,6 @@ export default {
   currency: "Devise",
   language: "Langue",
   lang_auto: "Auto (Home Assistant)",
+  others_n: "{n} autres matériaux",
+  more_n: "+ {n} autres",
 };

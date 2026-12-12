@@ -73,4 +73,6 @@ export default {
   currency: "Valuta",
   language: "Sprog",
   lang_auto: "Automatisk (Home Assistant)",
+  others_n: "{n} andre materialer",
+  more_n: "+ {n} mere",
 };

@@ -73,4 +73,6 @@ export default {
   currency: "Valuta",
   language: "Jezik",
   lang_auto: "Automatski (Home Assistant)",
+  others_n: "Drugih materijala: {n}",
+  more_n: "+ još {n}",
 };
