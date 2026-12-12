@@ -666,7 +666,7 @@ export class FilamentCard extends HTMLElement {
     )
       .then(
         (data) => {
-          this._history = { key, at: now, rows: (data && data[id]) || [] };
+          this._history = { key, at: now, rows: data?.[id] || [] };
         },
         () => {
           // A failed read keeps what was read before; a first read that fails shows the last print alone.

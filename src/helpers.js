@@ -62,7 +62,7 @@ export const materialPalette = (names) => {
     } else others.push(n);
   }
   const free = OTHER_COLORS.filter((c) => !used.has(c));
-  others.forEach((n, i) => out.set(n, free[i] ?? materialColor(n)));
+  for (const [i, n] of others.entries()) out.set(n, free[i] ?? materialColor(n));
   return out;
 };
 
