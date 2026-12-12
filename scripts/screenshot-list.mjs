@@ -2,7 +2,7 @@
 // Every capture has a twin in the other theme ("-dark" for a light capture, "-light" for a dark one)
 // that shows exactly the same state: only the theme differs (checked by test/screenshots.test.mjs).
 // `now` is the instant the page lives at (Playwright clock), so dates and the print log stay the same on every run.
-import { AFTERNOON, allGood, lowOnly, printing } from "./mock-states.mjs";
+import { AFTERNOON, allGood, printing } from "./mock-states.mjs";
 
 const full = (file, theme, extra = {}) => ({ file, type: "filament-card", theme, width: 460, now: AFTERNOON, config: {}, ...extra });
 const mini = (file, theme, extra = {}) => ({ file, type: "filament-mini-card", theme, width: 400, now: AFTERNOON, config: {}, ...extra });
@@ -30,13 +30,10 @@ export const shots = [
   mini("mini-card-narrow-dark", "dark", { width: 180 }),
 ];
 
-// One looping GIF per distinct animation of the banner (each plays different keyframes):
-//   printing — a print in progress: the spool in use turns and feeds its strand, the low-stock badge pings
-//   low      — nothing printing, spools running low: the low-stock badge pings alone
-// Each one is followed by its twin in the other theme.
+// One looping GIF per distinct animation of the banner. At rest the shelf stands still: the only animation is
+//   printing — a print in progress: the big spool turns and feeds its strand, a light runs along the progress strip
+// followed by its twin in the other theme.
 export const gifs = [
   mini("printing", "light", { overrides: printing }),
   mini("printing-dark", "dark", { overrides: printing }),
-  mini("low", "dark", { overrides: lowOnly }),
-  mini("low-light", "light", { overrides: lowOnly }),
 ];

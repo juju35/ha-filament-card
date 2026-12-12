@@ -77,17 +77,12 @@ export const panels = { a0d7b954_filament_manager: { component_name: "custom", u
 export const AFTERNOON = "2026-12-12T15:42:00+01:00";
 
 // Overrides of the animated states, one per animation.
-// printing — a print in progress, stock running low: the spool in use turns and feeds the strand, the low badge pings
+// printing — a print in progress: the big spool turns and feeds its strand, a light runs along the progress
 export const printing = {};
-// idle — nothing printing, all good: still shelf, no badge (no animation: a still capture)
+// idle — nothing printing, all good: the still shelf, no badge
 export const allGood = {
   "sensor.filament_manager_pending_usages": { state: "0", attributes: { ...states["sensor.filament_manager_pending_usages"].attributes, print_jobs: [] } },
   "sensor.filament_manager_low_stock_spools": { state: "0", attributes: { ...states["sensor.filament_manager_low_stock_spools"].attributes, spools: [] } },
   "sensor.filament_manager_ams_unmatched": { state: "0", attributes: { ...states["sensor.filament_manager_ams_unmatched"].attributes, trays: [] } },
   "sensor.filament_manager_printer_x1_carbon_status": { state: "idle", attributes: { ...states["sensor.filament_manager_printer_x1_carbon_status"].attributes, mc_percent: null, mc_remaining_time: null, subtask_name: null } },
-};
-// low — nothing printing, spools running low: the low badge pings alone
-export const lowOnly = {
-  ...allGood,
-  "sensor.filament_manager_low_stock_spools": states["sensor.filament_manager_low_stock_spools"],
 };

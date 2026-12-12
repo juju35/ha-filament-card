@@ -134,44 +134,44 @@ export const MINI_STYLE = `
   .mini-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;
 
-// The illustrated header: a workshop shelf with four spools, one of each of the most stocked materials. A spool
-// shows how much filament is left on it: a full one, a nearly empty one (badge when spools run low), an empty one
-// (dashed, when spools were used up) — and while a printer is printing, its spool turns and a strand of filament runs
-// to the right. The ground strip under the banner fills up with the print's progress. Every animation loops in 2.4 s.
-// `uid` keeps the ids of each card's gradients apart on a page with several cards.
-export const spoolSvg = (x, color, fill, cls = "") => {
+// The illustrated header, quiet unless a printer prints.
+// At rest: a workshop shelf with four spools of the most stocked materials, each as full as it shows — a full one, one
+// used a little, a nearly empty one (a still amber badge on it when spools run low), and an empty one (dashed, when
+// spools were used up, otherwise half full). Nothing moves.
+// While printing: one big spool in the color of the most stocked material turns slowly and feeds its strand to the
+// right, and a light runs along the ground strip, filled with the print's progress. Every animation loops in 2.4 s
+// (the spool turns a quarter turn, its spokes in a cross), so the README GIFs loop seamlessly.
+export const spoolSvg = (x, color, fill) => {
   const r = 7 + Math.max(0, Math.min(1, fill)) * 13;
   const body =
     fill > 0
       ? `<circle class="fil" cx="0" cy="0" r="${r.toFixed(1)}" fill="${color}"/><path class="wind" d="M${(-r * 0.7).toFixed(1)} ${(-r * 0.35).toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(r * 0.7).toFixed(1)} ${(-r * 0.35).toFixed(1)}"/>`
       : "";
-  return (
-    `<g class="spool ${cls}" transform="translate(${x} 40)">` +
-    `<circle class="flange" r="22"/>${body}<circle class="hub" r="7"/><circle class="hole" r="3"/>` +
-    (cls.includes("spin") ? '<path class="spoke" d="M0 -7V-3M0 3V7M-7 0H-3M3 0H7"/>' : "") +
-    "</g>"
-  );
+  return `<g class="spool" transform="translate(${x} 40)"><circle class="flange" r="22"/>${body}<circle class="hub" r="7"/><circle class="hole" r="3"/></g>`;
 };
+
+export const shelfSvg = (c, low, empty) =>
+  '<rect class="board" x="0" y="64" width="220" height="5" rx="2"/>' +
+  '<rect class="bracket" x="20" y="69" width="4" height="9"/><rect class="bracket" x="196" y="69" width="4" height="9"/>' +
+  spoolSvg(30, c[0], 1) +
+  spoolSvg(80, c[1], 0.75) +
+  spoolSvg(130, c[2], 0.15) +
+  (low ? '<circle class="lb" cx="146" cy="24" r="5"/>' : "") +
+  (empty
+    ? '<g class="spool empty" transform="translate(180 40)"><circle class="flange" r="22"/><circle class="hub" r="7"/><circle class="hole" r="3"/></g>'
+    : spoolSvg(180, c[0], 0.5));
+
+// The big spool, on the right of the box (a narrow card shows its right part only).
+export const bigSpoolSvg = (color, low) =>
+  '<g transform="translate(180 37)"><circle class="flange" r="33"/>' +
+  `<circle class="fil" r="27" fill="${color}"/><path class="wind" d="M-19 -13A23 23 0 0 1 19 -13"/>` +
+  '<g class="spin"><circle class="hub" r="10"/><circle class="hole" r="3.5"/><path class="spoke" d="M0 -10V-5M0 5V10M-10 0H-5M5 0H10"/></g></g>' +
+  `<path class="strand" d="M204 60C212 72 222 76 240 77" stroke="${color}"/>` +
+  (low ? '<circle class="lb" cx="203" cy="10" r="5"/>' : "");
 
 export const sceneSvg = ({ colors = [], printing = false, low = false, empty = false } = {}) => {
   const c = [...colors, "#e8590c", "#1c7ed6", "#7048e8", "#868e96"].slice(0, 3);
-  // Left to right: a full spool, a nearly empty one, an empty one (dashed, when spools were used up, otherwise a
-  // spool half full), then the spool in use, on the right (turning while printing): on a narrow card the shelf is cut
-  // from the left, so the spool in use stays in view.
-  return (
-    '<svg class="shelf-art" viewBox="0 0 220 80" aria-hidden="true">' +
-    '<rect class="board" x="0" y="64" width="220" height="5" rx="2"/>' +
-    '<rect class="bracket" x="20" y="69" width="4" height="9"/><rect class="bracket" x="196" y="69" width="4" height="9"/>' +
-    spoolSvg(30, c[0], 1) +
-    spoolSvg(80, c[2], 0.15) +
-    (low ? '<g class="low-badge"><circle class="ping" cx="96" cy="22" r="6"/><circle class="lb" cx="96" cy="22" r="5"/></g>' : "") +
-    (empty
-      ? '<g class="spool empty" transform="translate(130 40)"><circle class="flange" r="22"/><circle class="hub" r="7"/><circle class="hole" r="3"/></g>'
-      : spoolSvg(130, c[0], 0.6)) +
-    spoolSvg(180, c[1], 0.8, printing ? "spin" : "") +
-    (printing ? `<path class="strand" d="M180 62C188 74 204 78 236 78" stroke="${c[1]}"/>` : "") +
-    "</svg>"
-  );
+  return `<svg class="shelf-art" viewBox="0 0 220 80" aria-hidden="true">${printing ? bigSpoolSvg(c[0], low) : shelfSvg(c, low, empty)}</svg>`;
 };
 
 export const BANNER_STYLE = `
@@ -186,10 +186,9 @@ export const BANNER_STYLE = `
   .shelf-art .wind { fill: none; stroke: rgba(255,255,255,.35); stroke-width: 1.5; stroke-linecap: round; }
   .shelf-art .spoke { stroke: #c9a27e; stroke-width: 1.5; stroke-linecap: round; }
   .shelf-art .empty .flange { fill: none; stroke-dasharray: 4 4; }
-  .shelf-art .spin { animation: fc-spin 2.4s linear infinite; transform-box: fill-box; transform-origin: center; }
-  .shelf-art .strand { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 6 4; animation: fc-feed 1.2s linear infinite; }
+  .shelf-art .spin { animation: fc-spin 9.6s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .shelf-art .strand { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 6 5; animation: fc-feed 1.2s linear infinite; }
   .shelf-art .lb { fill: var(--fc-warn); stroke: #fff5ec; stroke-width: 2; }
-  .shelf-art .ping { fill: var(--fc-warn); transform-box: fill-box; transform-origin: center; animation: fc-ping 1.2s ease-out infinite; }
   .night .shelf-art .board { fill: #7a5c40; } .night .shelf-art .bracket { fill: #6a4f37; }
   .night .shelf-art .flange { fill: #3a2e22; stroke: #7a5c40; }
   .night .shelf-art .hub { fill: #231c15; stroke: #7a5c40; } .night .shelf-art .hole, .night .shelf-art .spoke { fill: #7a5c40; stroke: #7a5c40; }
@@ -199,6 +198,9 @@ export const BANNER_STYLE = `
   .fc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fc-ground-h, 6px); background: #d9b48f; }
   .night .fc-ground { background: #8a6a4b; }
   .fc-ground > div { height: 100%; background: var(--fc-warn); }
+  /* While printing, a light runs along the filled part. */
+  .fc-ground > div.run { background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); background-size: 60px 100%;
+                         background-repeat: no-repeat; animation: fc-shine 2.4s linear infinite; }
   .htext { position: absolute; z-index: 1; left: 12px; top: 0; bottom: var(--fc-ground-h, 6px); right: calc(var(--fc-art-w, 226px) + 16px);
            display: flex; align-items: center; gap: 10px; min-width: 0; }
   .htext .titles { flex: 1 1 auto; min-width: 0; gap: 1px; justify-content: center; }
@@ -217,6 +219,6 @@ export const BANNER_STYLE = `
   @container fc-card (max-width: 300px) { .banner { --fc-art-w: 66px; } }
   @container fc-card (max-width: 220px) { .banner { --fc-art-w: 0px; } }
   @keyframes fc-spin { to { transform: rotate(360deg); } }
-  @keyframes fc-feed { to { stroke-dashoffset: -20; } }
-  @keyframes fc-ping { from { transform: scale(1); opacity: .8; } to { transform: scale(2); opacity: 0; } }
+  @keyframes fc-feed { to { stroke-dashoffset: -22; } }
+  @keyframes fc-shine { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }
 `;

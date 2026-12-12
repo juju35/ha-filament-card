@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-13
+
+### Features
+- Quieter header: at rest, the shelf of spools stands still (the low-stock badge no longer pings); while a printer prints, one big spool in the color of the most stocked material turns slowly and feeds its strand, and a light runs along the progress strip.
+
 ## 1.0.0 - 2026-12-12
 
 ### Features

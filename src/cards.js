@@ -474,7 +474,7 @@ export class FilamentCard extends HTMLElement {
     if (!this._illustrated()) return `<div class="header">${icon}${titles}${zoom}</div>`;
     const night = isNight(this._hass, c) ? " night" : "";
     const p = m.printing[0];
-    const progress = p && p.pct !== null ? `<div style="width:${Math.max(0, Math.min(100, p.pct))}%"></div>` : "";
+    const progress = p && p.pct !== null ? `<div${p.state === "running" ? ' class="run"' : ""} style="width:${Math.max(0, Math.min(100, p.pct))}%"></div>` : "";
     const art = sceneSvg({
       colors: m.total.by.map(([mat]) => m.color(mat)),
       printing: p?.state === "running",

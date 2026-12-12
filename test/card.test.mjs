@@ -247,22 +247,33 @@ test("the mini card is the banner alone and switches to the full card and back",
   assert.match(html(plainMini), /class="header"/);
 });
 
-test("the banner: spools of the stocked materials, the spool in use turns while printing, the low badge, night with a dark theme", async () => {
+test("the banner: the still shelf at rest, the big spool turning only while printing, a still badge when spools run low", async () => {
   const { card } = await newCard();
   const h = html(card);
-  assert.match(h, /class="spool spin"/);
-  assert.match(h, /class="strand"/);
-  assert.match(h, /class="low-badge"/);
-  assert.match(h, /class="spool empty"/);
-  assert.match(h, /fill="#e8590c"/);
-  assert.match(h, /class="fc-ground"><div style="width:64%"><\/div>/);
+  // Printing: the big spool in the color of the most stocked material (PLA), its strand, the light on the progress.
+  assert.match(h, /<g class="spin">/);
+  assert.match(h, /class="strand" d="[^"]*" stroke="#e8590c"/);
+  assert.match(h, /<circle class="fil" r="27" fill="#e8590c"/);
+  assert.match(h, /class="lb"/);
+  assert.match(h, /class="fc-ground"><div class="run" style="width:64%"><\/div>/);
+  assert.doesNotMatch(h, /class="board"/);
   assert.doesNotMatch(h, /banner night/);
+  // At rest: the shelf, nothing that moves.
+  const { card: idle } = await newCard({}, { overrides: allGood });
+  const i = html(idle);
+  assert.match(i, /class="board"/);
+  assert.match(i, /class="spool empty"/);
+  assert.doesNotMatch(i, /class="spin"|class="strand"|class="lb"|class="run"/);
+  const { card: low } = await newCard({}, { overrides: { ...allGood, "sensor.filament_manager_low_stock_spools": states["sensor.filament_manager_low_stock_spools"] } });
+  assert.match(html(low), /<circle class="lb" cx="146"/);
+  // Paused: the progress stays, without the light, and the spool stands still.
+  const { card: paused } = await newCard({}, { overrides: { "sensor.filament_manager_printer_x1_carbon_status": { state: "paused" } } });
+  assert.match(html(paused), /class="fc-ground"><div style="width:64%">/);
+  assert.match(html(paused), /class="board"/);
   const { card: dark } = await newCard({}, { hass: { themes: { darkMode: true } } });
   assert.match(html(dark), /class="banner night/);
   const { card: day } = await newCard({ illustration_theme: "day" }, { hass: { themes: { darkMode: true } } });
   assert.doesNotMatch(html(day), /banner night/);
-  const { card: idle } = await newCard({}, { overrides: allGood });
-  assert.doesNotMatch(html(idle), /class="spool spin"|class="strand"|class="low-badge"/);
   const { card: classic } = await newCard({ illustration: false });
   assert.doesNotMatch(html(classic), /class="banner/);
   assert.match(html(classic), /class="header"/);
