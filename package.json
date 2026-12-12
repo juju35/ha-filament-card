@@ -1,0 +1,19 @@
+{
+  "name": "ha-filament-card",
+  "version": "1.0.0",
+  "description": "Lovelace cards for Home Assistant for the Filament Manager add-on: spool stock, spools running low, AMS trays to link, usage to confirm, printers and the print log.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node --check dist/filament-card.js",
+    "test": "node --test test/*.test.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "acorn": "^8.19.0",
+    "css-tree": "^3.2.1",
+    "playwright": "^1.65.1"
+  }
+}

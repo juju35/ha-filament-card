@@ -1,0 +1,11 @@
+# Changelog
+
+## 1.0.0 - 2026-12-12
+
+### Features
+- First release: **Filament Card** (`custom:filament-card`) and **Filament Mini Card** (`custom:filament-mini-card`) for the [Filament Manager](https://github.com/cgradl/filament-manager) add-on.
+- Summary tiles (spools in stock, running low, AMS trays with no matching spool, usage to confirm) and one strip per printer (status, progress, time left, file).
+- Tabs: **Alerts** (trays to link, prints to confirm, spools under the threshold, with buttons to the add-on's page), **Stock** (spools in stock and empty per material) and **Prints** (last print, grams, cost and energy of the last days from the history, previous prints). `default_tab: auto` opens the alerts when there are some.
+- Illustrated header: a shelf of spools in the colors of the stocked materials; the spool in use turns while printing, a badge pings when spools run low, the shelf's strip fills with the print's progress. Night with a dark theme.
+- Mini card: the header alone, with a detail button that shows the full card.
+- Visual editor, light and dark mode, 22 languages.
