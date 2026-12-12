@@ -43,7 +43,8 @@ export const MATERIAL_COLORS = {
 };
 // The "others" of a long list of materials.
 export const OTHERS_COLOR = "#adb5bd";
-export const OTHER_COLORS = ["#ae3ec9", "#f76707", "#1098ad", "#5c940d", "#c2255c", "#495057"];
+// Colors of the other materials, handed out in turn (see materialPalette): none twice in one card up to twelve.
+export const OTHER_COLORS = ["#ae3ec9", "#f76707", "#1098ad", "#5c940d", "#c2255c", "#495057", "#3b5bdb", "#d6336c", "#2f9e44", "#f08c00", "#0b7285", "#862e9c"];
 
 export const ICONS = {
   // mdi:printer-3d-nozzle

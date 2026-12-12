@@ -47,11 +47,31 @@ export const materialColor = (name) => {
   return OTHER_COLORS[h % OTHER_COLORS.length];
 };
 
+// The colors of the materials of one card: the common ones keep their own; the others, in alphabetical order, take
+// the colors of OTHER_COLORS not used yet, so that two materials of the card never share one (up to twelve others;
+// beyond, the color picked from the name). The same materials always get the same colors.
+export const materialPalette = (names) => {
+  const out = new Map();
+  const used = new Set();
+  const others = [];
+  for (const n of [...new Set(names)].sort()) {
+    const first = String(n).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ")[0];
+    if (MATERIAL_COLORS[first] || !first || first === "UNKNOWN") {
+      out.set(n, materialColor(n));
+      used.add(out.get(n));
+    } else others.push(n);
+  }
+  const free = OTHER_COLORS.filter((c) => !used.has(c));
+  others.forEach((n, i) => out.set(n, free[i] ?? materialColor(n)));
+  return out;
+};
+
 // A list attribute of the add-on: an array, or nothing.
 export const list = (v) => (Array.isArray(v) ? v.filter((x) => x !== null && x !== undefined && x !== "") : []);
 
 // "Bambu Lab PETG Basic Blue (140g)" → { name: "Bambu Lab PETG Basic Blue", grams: 140 }.
 export const parseSpool = (text) => {
+  if (text && typeof text === "object") return { name: String(text.name ?? [text.brand, text.material, text.color_name].filter(Boolean).join(" ")), grams: num(text.grams ?? text.current_weight_g) };
   const m = String(text ?? "").match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*g\)\s*$/);
   return m ? { name: m[1].trim(), grams: num(m[2]) } : { name: String(text ?? "").trim(), grams: null };
 };
@@ -59,6 +79,7 @@ export const parseSpool = (text) => {
 // "X1 Carbon:A4 (ABS)" → { printer: "X1 Carbon", slot: "A4", material: "ABS" }. The printer's name may hold a
 // colon too: the slot is what follows the last one.
 export const parseTray = (text) => {
+  if (text && typeof text === "object") return { printer: String(text.printer ?? ""), slot: String(text.slot ?? text.tray ?? ""), material: String(text.material ?? "") };
   const s = String(text ?? "").trim();
   const m = s.match(/^(.*):([^:()]+?)\s*(?:\(([^()]*)\))?$/);
   if (!m) return { printer: "", slot: s, material: "" };

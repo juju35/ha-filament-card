@@ -32,6 +32,19 @@ test("the add-on's texts are read: low spools, unmatched trays, materials", () =
   assert.notEqual(fc.materialColor("PETG"), fc.materialColor("PLA"));
 });
 
+test("objects in the add-on's lists are read too, should it send them some day", () => {
+  assert.deepEqual(plain(fc.parseSpool({ brand: "Sunlu", material: "PLA", color_name: "Red", current_weight_g: 80 })), { name: "Sunlu PLA Red", grams: 80 });
+  assert.deepEqual(plain(fc.parseTray({ printer: "P1S", slot: "B2", material: "ASA" })), { printer: "P1S", slot: "B2", material: "ASA" });
+});
+
+test("no two materials of a card share a color, and the same materials keep the same colors", () => {
+  const names = ["PLA", "PETG", "Wood", "Silk", "Marble", "Glow", "CF-X", "Metal", "Rubber", "Glass", "Stone", "Clay", "Foam", "Paper"];
+  const pal = fc.materialPalette(names);
+  assert.equal(new Set([...pal.values()]).size, names.length);
+  assert.equal(pal.get("PLA"), fc.materialColor("PLA"));
+  assert.deepEqual(plain([...fc.materialPalette([...names].reverse())].sort()), plain([...pal].sort()));
+});
+
 test("the sensors are found by the entity ids the add-on writes, printers sorted; the options take precedence", () => {
   const s = fc.sourcesOf(makeHass(), {});
   assert.equal(s.pending, "sensor.filament_manager_pending_usages");
@@ -151,6 +164,17 @@ test("the prints tab reads the week from the history of the last print sensor", 
   card.hass = makeHass({ "sensor.filament_manager_pending_usages": { state: "1" } });
   await tick();
   assert.equal(card._hass.calls.length, 0);
+});
+
+test("a print renamed in the add-on afterwards stays one print, under its last name", async () => {
+  const { history } = await import("../scripts/mock-states.mjs");
+  const rows = history["sensor.filament_manager_last_print"];
+  const renamed = { ...rows[1], s: "Planter v2", a: { ...rows[1].a } };
+  const answer = { "sensor.filament_manager_last_print": [...rows.slice(0, 2), renamed, ...rows.slice(2)] };
+  const { card } = await newCard({ default_tab: "prints" }, { hass: { answer } });
+  const h = html(card);
+  assert.match(h, /Planter v2 · failed/);
+  assert.doesNotMatch(h, />Planter · failed/);
 });
 
 test("a history that cannot be read shows the last print alone", async () => {

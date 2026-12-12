@@ -96,7 +96,7 @@ export const load = ({ now = "2026-12-12T15:42:00+01:00" } = {}) => {
   vm.createContext(sandbox);
   return vm.runInContext(
     `${source}
-    ({ parseSpool, parseTray, byMaterial, materialColor, sourcesOf, managerPath, cleanConfig, STRINGS, LANGUAGES, TABS,
+    ({ parseSpool, parseTray, byMaterial, materialColor, materialPalette, sourcesOf, managerPath, cleanConfig, STRINGS, LANGUAGES, TABS,
        FilamentCard: customElements.get("filament-card"), FilamentMiniCard: customElements.get("filament-mini-card"),
        FilamentCardEditor: customElements.get("filament-card-editor"), FilamentMiniCardEditor: customElements.get("filament-mini-card-editor"), window, document, fire })`,
     sandbox,

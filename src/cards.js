@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_DAYS, DEFAULT_MAX_ITEMS, HISTORY_TTL, ICONS, OTHERS_COLOR, TABS } from "./core.js";
-import { byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
+import { byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, materialPalette, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
 import { found, managerPath, sourcesOf } from "./entity-discovery.js";
 import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, sceneSvg } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
@@ -205,10 +205,20 @@ export class FilamentCard extends HTMLElement {
     return this._hass;
   }
 
+  // The sensors read, found once per hass and config (the deps and the render of one update share them).
+  _sources() {
+    if (this._srcHass !== this._hass || this._srcConfig !== this._config) {
+      this._srcHass = this._hass;
+      this._srcConfig = this._config;
+      this._src = sourcesOf(this._hass, this._config);
+    }
+    return this._src;
+  }
+
   _deps() {
     const h = this._hass;
     if (!h || !this._config) return null;
-    const s = sourcesOf(h, this._config);
+    const s = this._sources();
     const ids = [s.pending, s.low_stock, s.unmatched, s.last_print, s.total, s.consumed, ...s.printers];
     return [h.language, h.locale, h.themes?.darkMode, h.config?.time_zone, h.panels, this._history, ids.join(","), ...ids.map((id) => id && h.states[id])];
   }
@@ -350,7 +360,7 @@ export class FilamentCard extends HTMLElement {
   _model() {
     const h = this._hass;
     const c = this._config;
-    const s = sourcesOf(h, c);
+    const s = this._sources();
     const st = (id) => (id && valid(h.states[id]) ? h.states[id] : null);
     const count = (id) => num(st(id)?.state) ?? 0;
     const attrs = (id) => st(id)?.attributes || {};
@@ -383,6 +393,8 @@ export class FilamentCard extends HTMLElement {
       currency: c.currency || h.config?.currency || "EUR",
       manager: managerPath(h, c),
     };
+    m.colors = materialPalette([...m.total.by, ...m.consumed.by].map(([k]) => k));
+    m.color = (k) => m.colors.get(k) ?? materialColor(k);
     m.alerts = m.unmatched.count + m.pending.count + m.low.count;
     m.status = m.unmatched.count ? "alert" : m.pending.count ? "info" : m.low.count ? "warn" : m.printing.length ? "warn" : "ok";
     return m;
@@ -464,7 +476,7 @@ export class FilamentCard extends HTMLElement {
     const p = m.printing[0];
     const progress = p && p.pct !== null ? `<div style="width:${Math.max(0, Math.min(100, p.pct))}%"></div>` : "";
     const art = sceneSvg({
-      colors: m.total.by.map(([mat]) => materialColor(mat)),
+      colors: m.total.by.map(([mat]) => m.color(mat)),
       printing: p?.state === "running",
       low: m.low.count > 0,
       empty: m.consumed.count > 0,
@@ -585,7 +597,7 @@ export class FilamentCard extends HTMLElement {
     const restStock = sum(inStock, rest);
     const segs = m.total.by.filter(([k]) => shown.includes(k));
     const split = m.total.by.length
-      ? `<div class="split">${segs.map(([k, v]) => `<div style="flex:${v};background:${materialColor(k)}" title="${esc(`${k} · ${v}`)}"></div>`).join("")}${
+      ? `<div class="split">${segs.map(([k, v]) => `<div style="flex:${v};background:${m.color(k)}" title="${esc(`${k} · ${v}`)}"></div>`).join("")}${
           restStock ? `<div style="flex:${restStock};background:${OTHERS_COLOR}" title="${esc(this._t("others_n", { n: rest.length }))}"></div>` : ""
         }</div>`
       : "";
@@ -595,7 +607,7 @@ export class FilamentCard extends HTMLElement {
         this._t("n_in_stock", { n: fmtNum(stock, 0, locale) }),
       )}</span><span class="le">${esc(this._t("n_empty", { n: fmtNum(emptyN, 0, locale) }))}</span></div>`;
     const lines =
-      shown.map((k) => line(materialColor(k), k, inStock.get(k) ?? 0, empty.get(k) ?? 0)).join("") +
+      shown.map((k) => line(m.color(k), k, inStock.get(k) ?? 0, empty.get(k) ?? 0)).join("") +
       (rest.length ? line(OTHERS_COLOR, this._t("others_n", { n: rest.length }), restStock, sum(empty, rest)) : "");
     const open = this._managerPath ? `<div>${this._action(this._t("open_manager"), "info")}</div>` : "";
     return `<div class="tile${m.s.total ? ` clickable" role="button" tabindex="0" data-entity="${esc(m.s.total)}` : ""}">${head}${split}</div>${lines ? `<div class="lines">${lines}</div>` : ""}${open}`;
@@ -620,7 +632,8 @@ export class FilamentCard extends HTMLElement {
     const add = (name, a) => {
       const finished = Date.parse(a?.finished_at);
       if (!name || name === "–" || !Number.isFinite(finished)) return;
-      seen.set(`${finished}|${name}`, {
+      // One print per end time and printer: a print renamed in the add-on afterwards is still one print (its last name).
+      seen.set(`${finished}|${a.printer || ""}`, {
         name,
         printer: a.printer || "",
         finished,
