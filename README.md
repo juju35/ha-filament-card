@@ -33,7 +33,7 @@ The cards read the sensors the add-on pushes to Home Assistant (`sensor.filament
 - **Printers**: one strip per printer (printing first), with its status, the progress, the time left and the file being printed
 - **Tabs**:
   - **Alerts**: the AMS trays to link to a spool, the prints whose usage waits for confirmation and the spools under the low-stock threshold, with **Assign** / **Review** buttons that open the add-on's page
-  - **Stock**: the spools in stock per material (a bar and a list), with the empty ones next to them
+  - **Stock**: the spools in stock per material (a bar and a list), with the empty ones next to them; with many materials, the most stocked ones by name and the rest gathered in one row
   - **Prints**: the last print (weight, cost, energy, duration, finished or failed), the weight, cost and energy of the last days with a bar per day, and the previous prints
 - `default_tab: auto` opens the **Alerts** when there is something to check, the **Stock** otherwise
 - **Illustrated header** (90 px): a shelf of spools in the colors of the materials you stock. The spool in use turns and feeds its strand while a printer prints, a badge pings on the nearly empty spool when spools run low, and the shelf's strip fills up with the print's progress (see [Animations](#animations)). Night with Home Assistant's dark theme; `illustration_theme` forces day or night, `illustration: false` brings back the classic header
@@ -163,7 +163,7 @@ default_tab: prints
 | `tabs` | both | all | Tabs shown, among `alerts`, `stock` and `prints`; with one alone, no tab bar |
 | `default_tab` | both | `auto` | Tab opened first: `auto` (alerts when there are some, stock otherwise), `alerts`, `stock` or `prints` |
 | `days` | both | `7` | Days of the print log (1 to 31), read from the history of the last print sensor |
-| `max_items` | both | `5` | Rows per list (trays, prints to confirm, low spools, previous prints) |
+| `max_items` | both | `5` | Rows per list (trays, prints to confirm, low spools, previous prints, materials of the stock). Beyond it, the stock gathers the least stocked materials in one *N other materials* row (and bar segment) and the other lists end with *+ N more* |
 | `printers` | both | All | Printer status sensors to show, in this order |
 | `manager_path` | both | Found | Path of the add-on's page in Home Assistant for the **Assign**, **Review** and **Open Filament Manager** buttons (its sidebar panel, found by itself); `""` hides the buttons, and the rows then open their sensor |
 | `currency` | both | Home Assistant's | Currency of the costs (ISO 4217 code) |
