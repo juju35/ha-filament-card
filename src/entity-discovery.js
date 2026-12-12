@@ -14,13 +14,14 @@ export const sourcesOf = (hass, config = {}) => {
     out[key] = hass?.states?.[id] ? id : null;
   }
   const picked = Array.isArray(config.printers) ? config.printers : config.printers ? [config.printers] : null;
-  out.printers = picked
-    ? picked.filter((id) => hass?.states?.[id])
-    : Object.keys(hass?.states || {})
-        .filter((id) => PRINTER_RE.test(id))
-        .sort();
+  out.printers = picked ? picked.filter((id) => hass?.states?.[id]) : printerIds(hass?.states);
   return out;
 };
+
+export const printerIds = (states = {}) =>
+  Object.keys(states)
+    .filter((id) => PRINTER_RE.test(id))
+    .sort();
 
 // Whether the add-on is there at all: one of its sensors at least.
 export const found = (s) => Object.keys(SENSORS).some((k) => s[k]) || s.printers.length > 0;
@@ -29,7 +30,11 @@ export const found = (s) => Object.keys(SENSORS).some((k) => s[k]) || s.printers
 // given ("" or false hides the links), else the panel whose path ends with filament_manager.
 export const managerPath = (hass, config = {}) => {
   if (config.manager_path === false || config.manager_path === "") return null;
-  if (typeof config.manager_path === "string") return config.manager_path.startsWith("/") ? config.manager_path : `/${config.manager_path}`;
+  // A path of this Home Assistant only: no other site ("//host", "https:…"), which history.pushState refuses.
+  if (typeof config.manager_path === "string") {
+    const path = config.manager_path.startsWith("/") ? config.manager_path : `/${config.manager_path}`;
+    return /^\/[\w-]/.test(path) && !path.includes(":") ? path : null;
+  }
   const panels = hass?.panels || {};
   const key = Object.keys(panels).find((k) => /(^|_)filament_manager$/.test(panels[k]?.url_path || k));
   return key ? `/${panels[key]?.url_path || key}` : null;

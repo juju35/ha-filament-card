@@ -144,6 +144,17 @@ export class FilamentCard extends HTMLElement {
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     // Enter / Space on an element with the button role acts as a click, as on a <button>.
     this.shadowRoot.addEventListener("keydown", (ev) => {
+      // The tab bar: only the selected tab is in the Tab order; the arrows, Home and End move to the others.
+      if (ev.target?.getAttribute?.("role") === "tab" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(ev.key)) {
+        ev.preventDefault();
+        const tabs = this._tabs();
+        const i = tabs.indexOf(ev.target.dataset?.tab);
+        const next = { ArrowLeft: tabs[(i - 1 + tabs.length) % tabs.length], ArrowRight: tabs[(i + 1) % tabs.length], Home: tabs[0], End: tabs.at(-1) }[ev.key];
+        this._tab = next;
+        this._update();
+        this.shadowRoot.querySelector?.(`.tab[data-tab="${next}"]`)?.focus?.({ preventScroll: true });
+        return;
+      }
       if ((ev.key !== "Enter" && ev.key !== " ") || ev.target?.getAttribute?.("role") !== "button") return;
       ev.preventDefault();
       ev.target.click();
@@ -439,7 +450,7 @@ export class FilamentCard extends HTMLElement {
 
   _header(m) {
     const c = this._config;
-    const status = m.status === "ok" ? "ok" : m.status;
+    const status = m.status;
     const pillStatus = m.alerts ? (m.unmatched.count ? "alert" : m.pending.count ? "info" : "warn") : m.printing.length ? "warn" : "ok";
     const icon = `<div class="type-icon s-${status}">${svgIcon(ICONS.nozzle)}</div>`;
     const sub = this._subtitle(m);

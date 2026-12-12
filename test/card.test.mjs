@@ -48,6 +48,8 @@ test("the add-on's page is found among the panels, or taken from manager_path", 
   assert.equal(fc.managerPath(makeHass(), {}), "/a0d7b954_filament_manager");
   assert.equal(fc.managerPath(makeHass(), { manager_path: "hassio/ingress/x_filament_manager" }), "/hassio/ingress/x_filament_manager");
   assert.equal(fc.managerPath(makeHass(), { manager_path: "" }), null);
+  assert.equal(fc.managerPath(makeHass(), { manager_path: "//example.com/x" }), null);
+  assert.equal(fc.managerPath(makeHass(), { manager_path: "https://example.com" }), null);
   assert.equal(fc.managerPath(makeHass({}, { panels: {} }), {}), null);
 });
 
@@ -174,6 +176,20 @@ test("no page for the add-on: no action button, the rows open their sensor", asy
   const h = html(card);
   assert.doesNotMatch(h, /data-action="open"/);
   assert.match(h, /data-entity="sensor.filament_manager_ams_unmatched"/);
+});
+
+test("the tab bar is used with the arrows, Home and End", async () => {
+  const { card } = await newCard();
+  const key = (k, tab) => card.shadowRoot.listeners.keydown({ key: k, target: { getAttribute: (a) => (a === "role" ? "tab" : null), dataset: { tab } }, preventDefault() {} });
+  key("ArrowRight", "alerts");
+  assert.match(html(card), /data-tab="stock" aria-selected="true" tabindex="0"/);
+  key("ArrowLeft", "stock");
+  key("ArrowLeft", "alerts");
+  assert.match(html(card), /data-tab="prints" aria-selected="true"/);
+  key("Home", "prints");
+  assert.match(html(card), /data-tab="alerts" aria-selected="true"/);
+  key("End", "alerts");
+  assert.match(html(card), /data-tab="prints" aria-selected="true"/);
 });
 
 test("parts can be hidden, idle printers too", async () => {
