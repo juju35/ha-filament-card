@@ -113,14 +113,14 @@ type: custom:filament-mini-card
 
 ### Bambu Lab inventory without the add-on
 
-In either card's editor, choose **Bambu Lab · Stock (spools)**. Select the sensor whose state is the number of spools, not the remaining weight sensor. In YAML, replace the example ID with yours:
+In either card's editor, **Bambu Lab – Filament Inventory** lists compatible inventory count sensors, excluding weight sensors. When adding a card, a single inventory is preselected if no Filament Manager sensors are detected. With several inventories, choose one from the list. In YAML, replace the example ID with yours:
 
 ```yaml
 type: custom:filament-card
 bambu_inventory: sensor.my_filament_inventory
 ```
 
-This switches the card to inventory only. Stock groups spools by `type` and sums `remaining_g`. A dash means some weights are missing. Alerts list spools with a known `remaining_pct` below 10%. Clear the selector to return to Filament Manager mode.
+This switches the card to inventory only. Stock groups spools by `type` and sums `remaining_g`. A dash means some weights are missing. Alerts list spools with a known `remaining_pct` below 10%. Select **Filament Manager** to return to add-on discovery.
 
 ### Full options
 

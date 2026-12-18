@@ -20,6 +20,31 @@ const click = (card, dataset, detail = 1) => card.shadowRoot.listeners.click({ c
 
 const fc = load();
 
+test("both pickers preselect only an unambiguous inventory without add-on sensors", () => {
+  const id = "sensor.renamed";
+  const inventory = { state: "1", attributes: { spools: [{ type: "PLA", remaining_g: 200 }] } };
+  const hass = { states: { [id]: inventory, "sensor.weight": { state: "200", attributes: {} } } };
+  for (const Card of [fc.FilamentCard, fc.FilamentMiniCard]) {
+    assert.deepEqual(plain(Card.getStubConfig(hass)), { bambu_inventory: id });
+    assert.deepEqual(plain(Card.getStubConfig(makeHass(hass.states))), {});
+    assert.deepEqual(plain(Card.getStubConfig({ states: { ...hass.states, "sensor.second": inventory } })), {});
+  }
+});
+
+test("the inventory dropdown includes empty Bambu inventories but not other spool sensors", () => {
+  const empty = { state: "0", attributes: { spools: [], friendly_name: "Workshop" } };
+  const editor = new fc.FilamentCardEditor();
+  editor.hass = makeHass({ "sensor.shop": empty, "sensor.other": empty }, {
+    entities: { "sensor.shop": { platform: "bambu_lab" }, "sensor.other": { platform: "other" } },
+  });
+  editor.setConfig({});
+  const field = editor._form.schema.find((f) => f.name === "bambu_inventory");
+  assert.deepEqual(plain(field.selector.select.options), [
+    { value: "", label: "Filament Manager" },
+    { value: "sensor.shop", label: "Workshop" },
+  ]);
+});
+
 test("Bambu inventory replaces add-on data and sums remaining grams by material", async () => {
   const id = "sensor.my_inventory";
   const spools = [

@@ -2,6 +2,7 @@
 // Visual editors (ha-form)
 // ---------------------------------------------------------------------------
 import { LANGUAGES, TABS } from "./core.js";
+import { inventoryOptions } from "./entity-discovery.js";
 import { lang, t } from "./helpers.js";
 
 export const DEFAULTS = {
@@ -36,7 +37,7 @@ export class FilamentCardEditor extends HTMLElement {
   }
 
   _label(name) {
-    if (name === "bambu_inventory") return `Bambu Lab · ${t(this._hass, this._config, "tab_stock")} (spools)`;
+    if (name === "bambu_inventory") return "Bambu Lab – Filament Inventory";
     return t(this._hass, this._config, name);
   }
 
@@ -44,7 +45,10 @@ export class FilamentCardEditor extends HTMLElement {
     const tr = (k) => t(this._hass, this._config, k);
     return [
       { name: "title", selector: { text: {} } },
-      { name: "bambu_inventory", selector: { entity: { domain: "sensor", integration: "bambu_lab" } } },
+      {
+        name: "bambu_inventory",
+        selector: { select: { mode: "dropdown", options: [{ value: "", label: "Filament Manager" }, ...inventoryOptions(this._hass)] } },
+      },
       { type: "grid", name: "", schema: this.constructor.toggles.map((name) => ({ name, selector: { boolean: {} } })) },
       {
         name: "illustration_theme",

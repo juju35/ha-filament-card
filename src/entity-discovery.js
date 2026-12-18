@@ -2,6 +2,21 @@
 // Entity discovery
 // ---------------------------------------------------------------------------
 import { PREFIX, PRINTER_RE, SENSORS } from "./core.js";
+import { num } from "./helpers.js";
+
+// Translated and renamed inventory sensors need not have a predictable entity ID.
+export const inventoryOptions = (hass) =>
+  Object.entries(hass?.states ?? {})
+    .filter(([id, state]) => {
+      const rows = state?.attributes?.spools;
+      if (!id.startsWith("sensor.") || !Array.isArray(rows) || num(state.state) !== rows.length) return false;
+      const platform = hass.entities?.[id]?.platform;
+      if (platform && platform !== "bambu_lab") return false;
+      return rows.length
+        ? rows.some((row) => row?.type && "remaining_g" in row)
+        : platform === "bambu_lab" || id.includes("filament_inventory");
+    })
+    .map(([value, state]) => ({ value, label: state.attributes.friendly_name || value }));
 
 // The add-on's sensors: the ones given in `entities` (YAML), else the entity ids the add-on writes. An entity that
 // is not in hass.states counts as missing. `printers`: the printer status sensors, the ones of the `printers` option

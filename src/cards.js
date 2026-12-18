@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { DEFAULT_DAYS, DEFAULT_MAX_ITEMS, HISTORY_TTL, ICONS, OTHERS_COLOR, TABS } from "./core.js";
 import { bambuStock, byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, materialPalette, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
-import { found, managerPath, sourcesOf } from "./entity-discovery.js";
+import { found, inventoryOptions, managerPath, sourcesOf } from "./entity-discovery.js";
 import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, sceneSvg } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
 
@@ -165,8 +165,10 @@ export class FilamentCard extends HTMLElement {
     return document.createElement("filament-card-editor");
   }
 
-  static getStubConfig() {
-    return {};
+  static getStubConfig(hass) {
+    if (found(sourcesOf(hass))) return {};
+    const options = inventoryOptions(hass);
+    return options.length === 1 ? { bambu_inventory: options[0].value } : {};
   }
 
   // Masonry rows of 50 px: the drawn height once the card is on the page, 8 before it is.
