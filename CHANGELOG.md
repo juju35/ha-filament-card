@@ -4,6 +4,9 @@
 
 ### Features
 - Both cards can use a Bambu Lab filament inventory sensor directly for stock by material, remaining weight and low-stock alerts.
+- Browse collapsible color groups, filter by product range and inspect spool weights and AMS locations.
+- View AMS trays and drying data by printer, including local readings during inventory outages.
+- Configure low-stock thresholds and material/color watches, with RFID checks listed separately.
 
 ## 1.1.0 - 2026-12-13
 

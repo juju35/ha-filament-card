@@ -1,26 +1,85 @@
 // ---------------------------------------------------------------------------
 // Entity discovery
 // ---------------------------------------------------------------------------
-import { PREFIX, PRINTER_RE, SENSORS } from "./core.js";
+import { amsTray, PREFIX, PRINTER_RE, SENSORS } from "./core.js";
 import { num } from "./helpers.js";
 
 // Translated and renamed inventory sensors need not have a predictable entity ID.
-export const inventoryOptions = (hass) =>
-  Object.entries(hass?.states ?? {})
-    .filter(([id, state]) => {
-      const rows = state?.attributes?.spools;
-      if (!id.startsWith("sensor.") || !Array.isArray(rows) || num(state.state) !== rows.length) return false;
-      const platform = hass.entities?.[id]?.platform;
-      if (platform && platform !== "bambu_lab") return false;
-      return rows.length
-        ? rows.some((row) => row?.type && "remaining_g" in row)
-        : platform === "bambu_lab" || id.includes("filament_inventory");
-    })
-    .map(([value, state]) => ({ value, label: state.attributes.friendly_name || value }));
+const inventoryCandidates = (hass) => Object.entries(hass?.states ?? {})
+  .filter(([id, state]) => {
+    if (!id.startsWith("sensor.") || !Array.isArray(state.attributes?.spools)) return false;
+    const platform = hass.entities?.[id]?.platform;
+    if (platform && platform !== "bambu_lab") return false;
+    const rows = state.attributes.spools;
+    return num(state.state) === rows.length && (rows.length
+      ? rows.some((row) => row?.type && "remaining_g" in row)
+      : platform === "bambu_lab" || id.includes("filament_inventory"));
+  })
+  .map(([value, state]) => ({ value, label: state.attributes.friendly_name || value }));
 
-// The add-on's sensors: the ones given in `entities` (YAML), else the entity ids the add-on writes. An entity that
-// is not in hass.states counts as missing. `printers`: the printer status sensors, the ones of the `printers` option
-// in its order, else every sensor.filament_manager_printer_<name>_status, by name.
+// Registry identity changes when devices are renamed. Periodically retry for late MQTT sensors.
+const inventoryCache = new WeakMap();
+export const inventoryOptions = h => {
+  if (!h?.states) return [];
+  const key = h.entities || h.states;
+  const cached = inventoryCache.get(key);
+  if (cached && Date.now()<cached.until && cached.options.every(o=>h.states[o.value]?.attributes?.spools)) return cached.options;
+  const options = inventoryCandidates(h);
+  inventoryCache.set(key,{options,until:Date.now()+10000});
+  return options;
+};
+const amsCache = new WeakMap();
+export const discoverAMS = (h) => {
+  const cacheKey = h.entities || h.states;
+  const old = amsCache.get(cacheKey);
+  if (old && old.devices === h.devices && Date.now() < old.until) return old.units;
+  const found = new Map(), peers = new Map();
+  for (const [id,state] of Object.entries(h.states)) {
+    if (!/^(binary_)?sensor\./.test(id)) continue;
+    const reg = h.entities?.[id];
+    if (reg?.platform && reg.platform !== "bambu_lab") continue;
+    const device = h.devices?.[reg?.device_id];
+    const a = state.attributes || {};
+    if (reg?.device_id) {
+      if (!peers.has(reg.device_id)) peers.set(reg.device_id,[]);
+      peers.get(reg.device_id).push(id);
+    }
+    const match = amsTray.exec(id);
+    if (!match && !(a.slot != null && ("tray_uuid" in a || /AMS/i.test(device?.model || "")))) continue;
+    const prefix = match?.[1] || "";
+    const key = reg?.device_id || prefix || id;
+    const number = match?.[2] || /ams[_ -]+(\d+)/i.exec(device?.name || a.friendly_name)?.[1];
+    if (!found.has(key)) {
+      const parent = device?.via_device_id || prefix.replace(/_ams_\d+$/i,"").replace(/^.*?([^_]+_[^_]+)$/,"$1") || key;
+      const printer = h.devices?.[parent];
+      found.set(key,{ key, prefix, parent, parentName:printer?.name_by_user || printer?.name || parent,
+        title:device?.name_by_user || (number ? `AMS ${number}` : device?.name || "AMS"),
+        alias:`ams_name_${key}`, slots:[], metrics:{} });
+    }
+    const unit = found.get(key);
+    if (!unit.prefix && prefix) unit.prefix=prefix;
+    unit.slots.push(id);
+  }
+  const units = [...found.values()].sort((a,b) => a.parent.localeCompare(b.parent) || a.title.localeCompare(b.title,undefined,{numeric:true}));
+  for (const u of units) {
+    const slot = id => Number(h.states[id].attributes?.slot ?? amsTray.exec(id)?.[3]);
+    u.slots.sort((a,b) => slot(a)-slot(b));
+    const pick = (domain,names,cls) => names.map(n=>`${domain}.${u.prefix}_${n}`).find(id=>h.states[id]) ||
+      peers.get(u.key)?.find(id=>{
+        const a=h.states[id].attributes || {};
+        const name = `${id} ${a.friendly_name || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ /g,"_");
+        return id.startsWith(domain+".") && (names.some(n=>name.endsWith("_"+n)) ||
+          (cls && a.device_class===cls && !/dry|sech|target|indice|index/.test(name)));
+      });
+    u.metrics.temp=pick("sensor",["temperature"],"temperature");
+    u.metrics.rh=pick("sensor",["humidite","humidity"],"humidity");
+    u.metrics.dry=pick("binary_sensor",["sechage","drying"]);
+    u.metrics.left=pick("sensor",["temps_de_sechage_restant","remaining_drying_time","drying_time_remaining"]);
+  }
+  amsCache.set(cacheKey,{devices:h.devices,until:Date.now()+30000,units});
+  return units;
+};
+
 export const sourcesOf = (hass, config = {}) => {
   if (config.bambu_inventory) {
     const id = config.bambu_inventory;

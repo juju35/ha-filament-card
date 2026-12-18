@@ -65,6 +65,48 @@ test("Bambu inventory replaces add-on data and sums remaining grams by material"
   assert.doesNotMatch(html(card), /Open Filament Manager/);
 });
 
+test("Bambu watches separate depleted, unknown and low stock without counting RFID checks", async () => {
+  const id = "sensor.inventory";
+  const spools = [
+    { type: "PLA", name: "Matte", remaining_g: 120, total_g: 1000, color: "#FFFFFFFF" },
+    { type: "PLA", name: "Basic", remaining_g: 10, total_g: 1000, color: "#FFFFFFFF" },
+    { type: "ABS", remaining_g: null },
+    { type: "PETG", remaining_g: 0 },
+  ];
+  const { card } = await newCard({
+    bambu_inventory: id, low_threshold: 15, watch_materials: ["ABS", "PETG"],
+    watch_colors: ["PLA · #FFFFFF", "PLA · #000000"],
+  }, { overrides: { [id]: { state: "4", attributes: { spools } } } });
+  const m = card._model();
+  assert.deepEqual(plain(m.missing), ["PETG", "PLA · #000000"]);
+  assert.deepEqual(plain(m.low.spools.map((s) => s.pct)), [1, 12]);
+  assert.equal(m.alerts, 4);
+  assert.equal(m.total.count, 2);
+  assert.equal(m.unknown.length, 1);
+  assert.match(html(card), /RFID checks/);
+  click(card, { action: "counter", key: "empty" });
+  await tick();
+  assert.match(html(card), /PETG/);
+  assert.doesNotMatch(html(card), /data-action="alert-detail"/);
+});
+
+test("AMS matches by UUID, keeps weight and percentage consistent and survives inventory loss", async () => {
+  const id = "sensor.inventory";
+  const tray = "sensor.example_ams_1_tray_1";
+  const slot = { state: "PLA", attributes: { slot: 1, tray_uuid: "ABC", remain: 80 } };
+  const spools = [{ type: "PLA", remaining_g: 50, total_g: 1000, rfid: "abc" }];
+  const { card } = await newCard({ bambu_inventory: id, default_tab: "ams" }, {
+    overrides: { [id]: { state: "1", attributes: { spools } }, [tray]: slot },
+  });
+  assert.match(html(card), /50\s*g/);
+  assert.match(html(card), /5 %/);
+  assert.doesNotMatch(html(card), /80 %/);
+  card.hass = makeHass({ [id]: { state: "unavailable", attributes: {} }, [tray]: slot });
+  await tick();
+  assert.match(html(card), /Inventory unavailable/);
+  assert.match(html(card), /80 %/);
+});
+
 test("mini card distinguishes missing Bambu data from an empty inventory and follows updates", async () => {
   const id = "sensor.my_inventory";
   const { card } = await newCard({ bambu_inventory: id }, { mini: true });

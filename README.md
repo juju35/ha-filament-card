@@ -120,7 +120,27 @@ type: custom:filament-card
 bambu_inventory: sensor.my_filament_inventory
 ```
 
-This switches the card to inventory only. Stock groups spools by `type` and sums `remaining_g`. A dash means some weights are missing. Alerts list spools with a known `remaining_pct` below 10%. Select **Filament Manager** to return to add-on discovery.
+Select **Filament Manager** to return to add-on discovery. Both cards support the inventory sensor. The full card and expanded mini card offer three tabs:
+
+- **Stock** separates available, empty and unknown-weight spools. The header counts all records and sums known weights. Use the counters to navigate, expand a material, then select a color to inspect individual spools or filter by product range. A green dot indicates an AMS match.
+- **AMS** discovers tray sensors, groups them by printer when device metadata is available and shows fill levels, active/loaded status, temperature, humidity and drying time where reported. Select a tray to see its spool. Matching uses `tray_uuid` and inventory `rfid`, not color. Local AMS readings remain available in the full view if the inventory goes offline. The editor supports printer selection and custom AMS names.
+- **Alerts** lists low spools by increasing percentage. Remaining and total grams take precedence over the reported percentage when both give a valid reading. Optional watches report missing materials or material/color combinations. Unknown weights do not trigger a stockout for that combination. RFID checks are separate and do not increase the alert count.
+
+The editor offers these settings without requiring YAML. Example:
+
+```yaml
+type: custom:filament-card
+bambu_inventory: sensor.my_filament_inventory
+default_tab: stock
+compact_stock: true
+low_threshold: 10
+watch_materials:
+  - PETG
+watch_colors:
+  - "PLA · #FFFFFF"
+```
+
+`compact_stock` initially previews six colors in the first material. Set it to `false` to expand all materials and colors. `low_threshold` is an exclusive percentage (1–100, default 10). Watches are empty by default. Choose colors in the editor to use the exact inventory values. Alerts are displayed on the card only.
 
 ### Full options
 
