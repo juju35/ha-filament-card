@@ -782,7 +782,7 @@ export class FilamentCard extends HTMLElement {
       const known = pct !== null && pct >= 0 && pct <= 100;
       const level = known ? `<div class="level"><span style="width:${pct}%;${pct < stockThreshold(this._config) ? "background:var(--warning-color,#ed9500)" : ""}"></span></div>` : "";
       const mass = `${fmtGrams(grams < 0 ? null : grams, locale)} / ${fmtGrams(full > 0 ? full : null, locale)}`;
-      const name = [row.vendor, row.name || type].filter(Boolean).join(" ");
+      const name = [row.vendor, row.name || row.type || type].filter(Boolean).join(" ");
       const location = locations.get(amsUid(row.rfid)) || "AMS —";
       const tag = this._t(amsUid(row.rfid) ? "fcTag" : "fcNoTag");
       return `<article><div class="spool-info"><b>${rows.length > 1 ? `${i + 1}. ` : ""}${esc(name)}</b><strong>${known ? esc(fmtNum(pct, Number.isInteger(pct)?0:1, locale)) + " %" : "—"}</strong></div>${level}<div class="spool-info spool-data"><span>${esc(mass)}</span><span>${esc(location)}</span></div><small>${esc(tag)} · ${esc(row.color || "—")}</small></article>`;
