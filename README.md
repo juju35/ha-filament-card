@@ -49,13 +49,14 @@ The cards read the sensors the add-on pushes to Home Assistant (`sensor.filament
 | Integration | What the cards read |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/images/filament_manager.png" alt="" width="16"> [Filament Manager](https://github.com/cgradl/filament-manager) (add-on, Bambu Lab printers) | `sensor.filament_manager_pending_usages` (prints to confirm), `_low_stock_spools` (spools under the threshold), `_ams_unmatched` (trays with no matching spool), `_total_spools` and `_consumed_spools` (by material), `_last_print` (last print, and its history for the log) and `sensor.filament_manager_printer_<name>_status` (one per printer) |
+| Bambu Lab (`bambu_lab`) | Select the filament inventory **count** sensor with a `spools` attribute for stock and low-stock alerts |
 | Any other entity | Set `entities` (YAML) to sensors of your own with the same states and attributes (templates…) |
 
 The add-on writes its sensors through Home Assistant's States API: they are not in the entity registry and come back about 30 seconds after a restart of Home Assistant. The add-on sends no spool color to Home Assistant: the cards color each material themselves (PLA orange, PETG blue, TPU purple, ABS grey…). Details in [How it works](#how-it-works).
 
 ## Prerequisites
 
-Home Assistant 2024.8 or later, with the [Filament Manager](https://github.com/cgradl/filament-manager) add-on installed and running. The print log needs the recorder (on by default).
+Home Assistant 2024.8 or later, with the [Filament Manager](https://github.com/cgradl/filament-manager) add-on or a Bambu Lab filament inventory sensor. The print log needs the add-on and recorder (on by default).
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -109,6 +110,17 @@ type: custom:filament-card
 ```yaml
 type: custom:filament-mini-card
 ```
+
+### Bambu Lab inventory without the add-on
+
+In either card's editor, choose **Bambu Lab · Stock (spools)**. Select the sensor whose state is the number of spools, not the remaining weight sensor. In YAML, replace the example ID with yours:
+
+```yaml
+type: custom:filament-card
+bambu_inventory: sensor.my_filament_inventory
+```
+
+This switches the card to inventory only. Stock groups spools by `type` and sums `remaining_g`. A dash means some weights are missing. Alerts list spools with a known `remaining_pct` below 10%. Clear the selector to return to Filament Manager mode.
 
 ### Full options
 

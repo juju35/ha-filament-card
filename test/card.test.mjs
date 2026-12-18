@@ -20,6 +20,38 @@ const click = (card, dataset, detail = 1) => card.shadowRoot.listeners.click({ c
 
 const fc = load();
 
+test("Bambu inventory replaces add-on data and sums remaining grams by material", async () => {
+  const id = "sensor.my_inventory";
+  const spools = [
+    { type: "PLA", name: "<Red>", remaining_g: 45, remaining_pct: 9 },
+    { type: "PLA", remaining_g: 100, remaining_pct: 10 },
+    { type: "ABS", remaining_g: 500 },
+  ];
+  const overrides = { [id]: { state: "3", attributes: { spools } } };
+  const { card } = await newCard({ bambu_inventory: id }, { overrides });
+  assert.deepEqual(plain(card._model().total.by), [["PLA", 2], ["ABS", 1]]);
+  assert.equal(card._model().alerts, 1);
+  assert.match(html(card), /&lt;Red&gt;/);
+  assert.doesNotMatch(html(card), /data-tab="prints"|data-key="unmatched"|data-key="pending"/);
+  click(card, { action: "tab", tab: "stock" });
+  await tick();
+  assert.match(html(card), /145\s*g/);
+  assert.match(html(card), /645\s*g/);
+  assert.doesNotMatch(html(card), /Open Filament Manager/);
+});
+
+test("mini card distinguishes missing Bambu data from an empty inventory and follows updates", async () => {
+  const id = "sensor.my_inventory";
+  const { card } = await newCard({ bambu_inventory: id }, { mini: true });
+  assert.match(html(card), /class="warning"/);
+  card.hass = makeHass({ [id]: { state: "0", attributes: { spools: [] } } });
+  await tick();
+  assert.match(html(card), /0 spools/);
+  card.hass = makeHass({ [id]: { state: "unavailable", attributes: { spools: [] } } });
+  await tick();
+  assert.match(html(card), /class="warning"/);
+});
+
 test("the add-on's texts are read: low spools, unmatched trays, materials", () => {
   assert.deepEqual(plain(fc.parseSpool("Bambu Lab PETG Basic Blue (140g)")), { name: "Bambu Lab PETG Basic Blue", grams: 140 });
   assert.deepEqual(plain(fc.parseSpool("Sunlu PLA (12.5 g)")), { name: "Sunlu PLA", grams: 12.5 });

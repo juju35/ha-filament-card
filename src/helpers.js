@@ -93,6 +93,32 @@ export const byMaterial = (obj) =>
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
+// Bambu Lab exposes structured spools on the inventory count sensor, not the weight sensor.
+export const bambuStock = (sensor) => {
+  const rows = sensor?.attributes?.spools;
+  if (!valid(sensor) || !Array.isArray(rows) || num(sensor.state) !== rows.length) return null;
+  const counts = new Map();
+  const weights = new Map();
+  const threshold = 10;
+  const spools = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") return null;
+    const type = String(row.type || "—");
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+    const grams = num(row.remaining_g);
+    const pct = num(row.remaining_pct);
+    const previous = weights.get(type) ?? 0;
+    weights.set(type, grams === null || grams < 0 ? NaN : previous + grams);
+    if (pct !== null && pct >= 0 && pct < threshold) {
+      spools.push({ name: [row.vendor, row.name || type].filter(Boolean).join(" "), grams: grams < 0 ? null : grams });
+    }
+  }
+  return {
+    total: { count: rows.length, by: byMaterial(Object.fromEntries(counts)), weights },
+    low: { count: spools.length, threshold, spools },
+  };
+};
+
 export const UNIT_FMT = {};
 export const fmtUnit = (v, unit, locale) => (UNIT_FMT[`${locale}|${unit}`] ??= new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short" })).format(v);
 

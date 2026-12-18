@@ -7,6 +7,10 @@ import { PREFIX, PRINTER_RE, SENSORS } from "./core.js";
 // is not in hass.states counts as missing. `printers`: the printer status sensors, the ones of the `printers` option
 // in its order, else every sensor.filament_manager_printer_<name>_status, by name.
 export const sourcesOf = (hass, config = {}) => {
+  if (config.bambu_inventory) {
+    const id = config.bambu_inventory;
+    return { total: id, low_stock: id, printers: [] };
+  }
   const given = config.entities && typeof config.entities === "object" ? config.entities : {};
   const out = {};
   for (const [key, suffix] of Object.entries(SENSORS)) {

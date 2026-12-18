@@ -59,6 +59,7 @@ export const FULL_STYLE = `
           background: var(--secondary-background-color, rgba(127,127,127,.08)); box-sizing: border-box; }
   .badge { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
   .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .summary.inventory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary .v { font-size: 18px; font-weight: 700; line-height: 1.25; }
   .summary .k { font-size: 12px; font-weight: 500; color: color-mix(in srgb, var(--c) 75%, var(--primary-text-color));
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }

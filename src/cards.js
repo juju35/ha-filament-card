@@ -2,7 +2,7 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { DEFAULT_DAYS, DEFAULT_MAX_ITEMS, HISTORY_TTL, ICONS, OTHERS_COLOR, TABS } from "./core.js";
-import { byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, materialPalette, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
+import { bambuStock, byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, materialPalette, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
 import { found, managerPath, sourcesOf } from "./entity-discovery.js";
 import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, sceneSvg } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
@@ -391,8 +391,13 @@ export class FilamentCard extends HTMLElement {
       printers,
       printing: printers.filter((p) => PRINTING.has(p.state)),
       currency: c.currency || h.config?.currency || "EUR",
-      manager: managerPath(h, c),
+      manager: c.bambu_inventory ? null : managerPath(h, c),
     };
+    if (c.bambu_inventory) {
+      const stock = bambuStock(st(s.total));
+      if (!stock) return { found: false };
+      Object.assign(m, stock);
+    }
     m.colors = materialPalette([...m.total.by, ...m.consumed.by].map(([k]) => k));
     m.color = (k) => m.colors.get(k) ?? materialColor(k);
     m.alerts = m.unmatched.count + m.pending.count + m.low.count;
@@ -403,8 +408,9 @@ export class FilamentCard extends HTMLElement {
   _tabs() {
     const c = this._config.tabs;
     const want = Array.isArray(c) ? c : c ? [c] : TABS;
-    const out = TABS.filter((x) => want.includes(x));
-    return out.length ? out : TABS;
+    const available = this._config.bambu_inventory ? TABS.filter((x) => x !== "prints") : TABS;
+    const out = available.filter((x) => want.includes(x));
+    return out.length ? out : available;
   }
 
   // The tab shown: the one picked, else `default_tab`; "auto" (the default) opens the alerts when there is one,
@@ -420,7 +426,11 @@ export class FilamentCard extends HTMLElement {
 
   _render() {
     const m = this._model();
-    if (!m.found) return `<style>${BASE_STYLE}</style><ha-card><div class="warning">${esc(this._t("no_entity"))}</div></ha-card>`;
+    if (!m.found) {
+      const id = this._config.bambu_inventory;
+      const warning = id ? `Bambu Lab · ${id} · spools: ${this._hass.localize?.("state.default.unavailable") || "—"}` : this._t("no_entity");
+      return `<style>${BASE_STYLE}</style><ha-card><div class="warning">${esc(warning)}</div></ha-card>`;
+    }
     const c = this._config;
     const parts = [];
     if (c.show_summary !== false) parts.push(this._summary(m));
@@ -495,7 +505,9 @@ export class FilamentCard extends HTMLElement {
       const name = `${label}: ${fmtNum(value, 0, locale)}`;
       return `<div class="tile s-${status}${attrs}" aria-label="${esc(name)}" data-key="${key}"><span class="badge"></span><div class="v">${esc(fmtNum(value, 0, locale))}</div><div class="k">${esc(label)}</div></div>`;
     };
-    return `<div class="summary">${tile("total", m.total.count, "ok", m.s.total, this._t("in_stock"))}${tile("low", m.low.count, m.low.count ? "warn" : "idle", m.s.low_stock, this._t("low"))}${tile(
+    const stock = tile("total", m.total.count, "ok", m.s.total, this._t("in_stock")) + tile("low", m.low.count, m.low.count ? "warn" : "idle", m.s.low_stock, this._t("low"));
+    if (m.total.weights) return `<div class="summary inventory">${stock}</div>`;
+    return `<div class="summary">${stock}${tile(
       "unmatched",
       m.unmatched.count,
       m.unmatched.count ? "alert" : "idle",
@@ -601,14 +613,19 @@ export class FilamentCard extends HTMLElement {
           restStock ? `<div style="flex:${restStock};background:${OTHERS_COLOR}" title="${esc(this._t("others_n", { n: rest.length }))}"></div>` : ""
         }</div>`
       : "";
-    const head = `<div class="head"><b>${esc(this._t("in_stock_by_material"))}</b><span>${esc(this._t(m.total.count === 1 ? "spool_one" : "spools", { n: fmtNum(m.total.count, 0, locale) }))}</span></div>`;
-    const line = (dot, name, stock, emptyN) =>
+    const weight = (keys) => {
+      const grams = sum(m.total.weights, keys);
+      return fmtGrams(Number.isFinite(grams) ? grams : null, locale);
+    };
+    const amount = m.total.weights ? weight(mats) : this._t(m.total.count === 1 ? "spool_one" : "spools", { n: fmtNum(m.total.count, 0, locale) });
+    const head = `<div class="head"><b>${esc(this._t("in_stock_by_material"))}</b><span>${esc(amount)}</span></div>`;
+    const line = (dot, name, stock, keys) =>
       `<div><span class="dot" style="background:${dot}"></span><span class="ln"><b>${esc(name)}</b></span><span class="lv">${esc(
         this._t("n_in_stock", { n: fmtNum(stock, 0, locale) }),
-      )}</span><span class="le">${esc(this._t("n_empty", { n: fmtNum(emptyN, 0, locale) }))}</span></div>`;
+      )}</span><span class="le">${esc(m.total.weights ? weight(keys) : this._t("n_empty", { n: fmtNum(sum(empty, keys), 0, locale) }))}</span></div>`;
     const lines =
-      shown.map((k) => line(m.color(k), k, inStock.get(k) ?? 0, empty.get(k) ?? 0)).join("") +
-      (rest.length ? line(OTHERS_COLOR, this._t("others_n", { n: rest.length }), restStock, sum(empty, rest)) : "");
+      shown.map((k) => line(m.color(k), k, inStock.get(k) ?? 0, [k])).join("") +
+      (rest.length ? line(OTHERS_COLOR, this._t("others_n", { n: rest.length }), restStock, rest) : "");
     const open = this._managerPath ? `<div>${this._action(this._t("open_manager"), "info")}</div>` : "";
     return `<div class="tile${m.s.total ? ` clickable" role="button" tabindex="0" data-entity="${esc(m.s.total)}` : ""}">${head}${split}</div>${lines ? `<div class="lines">${lines}</div>` : ""}${open}`;
   }
