@@ -465,3 +465,32 @@ test("charter: no filled button, tiles with a 10 px radius", async () => {
   assert.match(rule(".tile"), /border-radius: 10px/);
   assert.match(rule(".row"), /border-radius: 10px/);
 });
+
+test("Bambu watches given as a single YAML value count as a list of one", async () => {
+  const id = "sensor.inventory";
+  const spools = [{ type: "PLA", remaining_g: 500, total_g: 1000 }];
+  const { card } = await newCard({ bambu_inventory: id, watch_materials: "PETG", watch_colors: "PLA · #000000" }, { overrides: { [id]: { state: "1", attributes: { spools } } } });
+  assert.deepEqual(plain(card._model().missing), ["PETG", "PLA · #000000"]);
+});
+
+test("Bambu alerts tab carries the alert count and the offline warning reads the same with or without AMS", async () => {
+  const id = "sensor.inventory";
+  const spools = [{ type: "PLA", remaining_g: 20, total_g: 1000 }];
+  const { card } = await newCard({ bambu_inventory: id }, { overrides: { [id]: { state: "1", attributes: { spools } } } });
+  assert.match(html(card), /Alerts · 1/);
+  const tray = "sensor.example_ams_1_tray_1";
+  const slot = { state: "PLA", attributes: { slot: 1, tray_uuid: "ABC", remain: 80 } };
+  card.hass = makeHass({ [id]: { state: "unavailable", attributes: {} } });
+  await tick();
+  assert.match(html(card), /Bambu Lab · Inventory unavailable/);
+  card.hass = makeHass({ [id]: { state: "unavailable", attributes: {} }, [tray]: slot });
+  await tick();
+  assert.match(html(card), /Bambu Lab · Inventory unavailable/);
+});
+
+test("every translation table has the Bambu inventory keys, in snake_case", () => {
+  for (const key of ["bambu_inventory", "inventory_unavailable", "out_of_stock", "rfid_checks", "unmatched_ams_slots", "all_printers"]) {
+    for (const [lang, table] of Object.entries(fc.STRINGS)) assert.ok(table[key], `${lang}: ${key}`);
+  }
+  assert.deepEqual(Object.keys(fc.STRINGS.en).filter((k) => /^fc[A-Z]/.test(k)), []);
+});

@@ -2,7 +2,33 @@
 // Cards
 // ---------------------------------------------------------------------------
 import { amsTray, amsUid, BAMBU_TABS, DEFAULT_DAYS, DEFAULT_MAX_ITEMS, HISTORY_TTL, ICONS, OTHERS_COLOR, TABS } from "./core.js";
-import { massLabel, quantity, shadesOf, spoolReading, stockThreshold, bambuStock, byMaterial, dayKey, esc, fmtGrams, fmtMinutes, fmtMoney, fmtNum, fmtWeekday, fmtWhen, intlLocale, list, materialColor, materialPalette, num, parseSpool, parseTray, svgIcon, t, valid } from "./helpers.js";
+import {
+  massLabel,
+  quantity,
+  shadesOf,
+  spoolReading,
+  stockThreshold,
+  bambuStock,
+  byMaterial,
+  dayKey,
+  esc,
+  fmtGrams,
+  fmtMinutes,
+  fmtMoney,
+  fmtNum,
+  fmtWeekday,
+  fmtWhen,
+  intlLocale,
+  list,
+  materialColor,
+  materialPalette,
+  num,
+  parseSpool,
+  parseTray,
+  svgIcon,
+  t,
+  valid,
+} from "./helpers.js";
 import { discoverAMS, found, inventoryOptions, managerPath, sourcesOf } from "./entity-discovery.js";
 import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, sceneSvg } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
@@ -323,7 +349,7 @@ export class FilamentCard extends HTMLElement {
     const auditOpen = this.shadowRoot.querySelector?.(".fc-check")?.open;
     rcMorph(this.shadowRoot, html);
     const audit = this.shadowRoot.querySelector?.(".fc-check");
-    if (audit && auditOpen) audit.open=true;
+    if (audit && auditOpen) audit.open = true;
     this._fitPill();
     if (kept) this._focusables(kept.key)[kept.index]?.focus({ preventScroll: true });
   }
@@ -349,11 +375,11 @@ export class FilamentCard extends HTMLElement {
     if (action === "alert-detail") {
       this._alertKey = this._alertKey === el.dataset.key ? null : el.dataset.key;
       this._update();
-      this.dispatchEvent(new CustomEvent("iron-resize", { bubbles:true, composed:true }));
+      this.dispatchEvent(new CustomEvent("iron-resize", { bubbles: true, composed: true }));
       return;
     }
-    if (["counter","material","all-colors","close-shade","range"].includes(action)) {
-      const {key} = el.dataset;
+    if (["counter", "material", "all-colors", "close-shade", "range"].includes(action)) {
+      const { key } = el.dataset;
       if (action === "counter") {
         this._tab = key === "low" ? "alerts" : "stock";
         this._stockMode = key === "low" ? "total" : key;
@@ -361,13 +387,15 @@ export class FilamentCard extends HTMLElement {
       }
       if (action === "material") this._expanded.set(key, el.getAttribute("aria-expanded") !== "true");
       if (action === "all-colors") {
-        if (this._showAll.has(key)) { this._showAll.delete(key); this._shade=null; }
-        else this._showAll.add(key);
+        if (this._showAll.has(key)) {
+          this._showAll.delete(key);
+          this._shade = null;
+        } else this._showAll.add(key);
       }
       if (action === "close-shade") this._shade = null;
       if (action === "range") this._range = key;
       this._update();
-      this.dispatchEvent(new CustomEvent("iron-resize", { bubbles:true, composed:true }));
+      this.dispatchEvent(new CustomEvent("iron-resize", { bubbles: true, composed: true }));
       return;
     }
     if (action === "ams-slot") {
@@ -450,9 +478,9 @@ export class FilamentCard extends HTMLElement {
     };
     if (c.bambu_inventory) {
       const current = st(s.total);
-      if (!this._stockCache || this._stockCache.state !== current) this._stockCache = {state:current, stock:bambuStock(current,c)};
+      if (!this._stockCache || this._stockCache.state !== current) this._stockCache = { state: current, stock: bambuStock(current, c) };
       const stock = this._stockCache.stock;
-      if (!stock) return { found: false, offline:true };
+      if (!stock) return { found: false, offline: true };
       Object.assign(m, stock);
     }
     m.colors = materialPalette([...m.total.by, ...m.consumed.by].map(([k]) => k));
@@ -485,9 +513,10 @@ export class FilamentCard extends HTMLElement {
   _render() {
     const m = this._model();
     if (!m.found) {
-      if (m.offline && this._amsUnits().length) return `<style>${BASE_STYLE}${FULL_STYLE}</style><ha-card><div class="content"><div class="warning">${esc(this._t("fcOffline"))} · Bambu Lab</div>${this._amsPanel()}</div></ha-card>`;
-      const id = this._config.bambu_inventory;
-      const warning = id ? `Bambu Lab · ${this._t("fcOffline")}` : this._t("no_entity");
+      const warning = this._config.bambu_inventory ? `Bambu Lab · ${this._t("inventory_unavailable")}` : this._t("no_entity");
+      // The AMS trays are local readings: they stay visible while the inventory is unavailable.
+      if (m.offline && this._amsUnits().length)
+        return `<style>${BASE_STYLE}${FULL_STYLE}</style><ha-card><div class="content"><div class="warning">${esc(warning)}</div>${this._amsPanel()}</div></ha-card>`;
       return `<style>${BASE_STYLE}</style><ha-card><div class="warning">${esc(warning)}</div></ha-card>`;
     }
     const c = this._config;
@@ -527,7 +556,11 @@ export class FilamentCard extends HTMLElement {
     }
     const registered = m.rows?.length ?? m.total.count;
     const spools = this._t(registered === 1 ? "spool_one" : "spools", { n: fmtNum(registered, 0, locale) });
-    if (m.rows) return `${spools} · ${m.unknown.length ? "≥ " : ""}${massLabel([...m.total.weights.values()].reduce((a,b)=>a+b,0),locale)}`;
+    if (m.rows)
+      return `${spools} · ${m.unknown.length ? "≥ " : ""}${massLabel(
+        [...m.total.weights.values()].reduce((a, b) => a + b, 0),
+        locale,
+      )}`;
     return m.low.count ? `${spools} · ${this._t("low_n", { n: fmtNum(m.low.count, 0, locale) })}` : spools;
   }
 
@@ -564,13 +597,13 @@ export class FilamentCard extends HTMLElement {
     const tile = (key, value, status, entity, label) => {
       const attrs = entity ? ` clickable" role="button" tabindex="0" data-entity="${esc(entity)}` : "";
       const name = `${label}: ${fmtNum(value, 0, locale)}`;
-      const interactive = m.rows && this._config.show_tabs !== false && this._tabs().includes(key==="low"?"alerts":"stock");
+      const interactive = m.rows && this._config.show_tabs !== false && this._tabs().includes(key === "low" ? "alerts" : "stock");
       const tag = interactive ? "button" : "div";
       return `<${tag} class="tile s-${status}${interactive ? '" type="button" data-action="counter' : attrs}" aria-label="${esc(name)}" data-key="${key}"><span class="badge"></span><span class="v">${esc(fmtNum(value, 0, locale))}</span><span class="k">${esc(label)}</span></${tag}>`;
     };
     const stock = tile("total", m.total.count, "ok", m.s.total, this._t("in_stock")) + tile("low", m.low.count, m.low.count ? "warn" : "idle", m.s.low_stock, this._t("low"));
     if (m.total.weights) {
-      const label = this._t("fcEmpty");
+      const label = this._t("spools_empty");
       const empty = tile("empty", m.consumed.count, "idle", m.s.total, label.charAt(0).toUpperCase() + label.slice(1));
       return `<div class="summary inventory">${stock}${empty}</div>`;
     }
@@ -603,7 +636,7 @@ export class FilamentCard extends HTMLElement {
   _tabsBlock(m) {
     const tabs = this._tabs();
     const cur = this._currentTab(m);
-    const label = (x) => x === "ams" ? "AMS" : (x === "alerts" && m.alerts && !m.rows ? `${this._t("tab_alerts")} · ${fmtNum(m.alerts, 0, this._locale())}` : this._t(`tab_${x}`));
+    const label = (x) => (x === "ams" ? this._t("ams") : x === "alerts" && m.alerts ? `${this._t("tab_alerts")} · ${fmtNum(m.alerts, 0, this._locale())}` : this._t(`tab_${x}`));
     const bar =
       tabs.length > 1
         ? `<div class="tabs" role="tablist">${tabs
@@ -630,38 +663,40 @@ export class FilamentCard extends HTMLElement {
     const locale = this._locale();
     const positions = this._locations();
     const sections = [];
-    for (const name of m.missing) sections.push(`<div class="fc-issue"><b>${esc(this._t("fcOut"))}</b> · ${esc(name)}</div>`);
-    if (m.low.count) sections.push(`<b>${esc(this._t("below",{pct:m.low.threshold}))}</b>`);
-    for (const [i,{row,pct,grams}] of m.low.spools.entries()) {
+    for (const name of m.missing) sections.push(`<div class="fc-issue"><b>${esc(this._t("out_of_stock"))}</b> · ${esc(name)}</div>`);
+    if (m.low.count) sections.push(`<b>${esc(this._t("below", { pct: m.low.threshold }))}</b>`);
+    for (const [i, { row, pct, grams }] of m.low.spools.entries()) {
       const shades = shadesOf(row);
-      const colors = shades.length > 1 ? shades : [shades[0] || "transparent",shades[0] || "transparent"];
-      const label = [row.vendor,row.name || row.type].filter(Boolean).join(" ");
+      const colors = shades.length > 1 ? shades : [shades[0] || "transparent", shades[0] || "transparent"];
+      const label = [row.vendor, row.name || row.type].filter(Boolean).join(" ");
       const key = String(row.id ?? `${label}-${i}`);
       const open = this._alertKey === key;
       const location = positions.get(amsUid(row.rfid));
-      const info = [fmtGrams(grams,locale),location].filter(Boolean).join(" · ");
+      const info = [fmtGrams(grams, locale), location].filter(Boolean).join(" · ");
       sections.push(`<button type="button" class="fc-alert" data-action="alert-detail" data-key="${esc(key)}" aria-expanded="${open}">
-        <span class="fc-swatch" style="--colors:${colors.join(",")}"></span><span>${esc(label)}<small>${esc(info)}</small></span><strong>${esc(fmtNum(pct,Number.isInteger(pct)?0:1,locale))} %</strong></button>`);
-      if (open) sections.push(this._spoolList([row],row.type,locale));
+        <span class="fc-swatch" style="--colors:${colors.join(",")}"></span><span>${esc(label)}<small>${esc(info)}</small></span><strong>${esc(fmtNum(pct, Number.isInteger(pct) ? 0 : 1, locale))} %</strong></button>`);
+      if (open) sections.push(this._spoolList([row], row.type, locale));
     }
     if (!sections.length) sections.push(`<div class="empty">${svgIcon(ICONS.check)}${esc(this._t("nothing_to_check"))}</div>`);
-    const known = new Set(m.rows.map(r=>amsUid(r.rfid)).filter(Boolean));
-    const untagged = m.rows.filter(r=>quantity(r.remaining_g)>0 && !amsUid(r.rfid));
+    const known = new Set(m.rows.map((r) => amsUid(r.rfid)).filter(Boolean));
+    const untagged = m.rows.filter((r) => quantity(r.remaining_g) > 0 && !amsUid(r.rfid));
     const unmatched = [];
-    for (const u of this._amsUnits()) for (const id of u.slots) {
-      const state = this._hass.states[id], a = state?.attributes;
-      if (valid(state) && !a.empty && !a.unknown && !known.has(amsUid(a.tray_uuid))) unmatched.push(`${u.parentName} · ${this._config[u.alias] || u.title} · ${a.slot}`);
-    }
+    for (const u of this._amsUnits())
+      for (const id of u.slots) {
+        const state = this._hass.states[id],
+          a = state?.attributes;
+        if (valid(state) && !a.empty && !a.unknown && !known.has(amsUid(a.tray_uuid))) unmatched.push(`${u.parentName} · ${this._config[u.alias] || u.title} · ${a.slot}`);
+      }
     if (untagged.length || unmatched.length) {
       const groups = new Map();
       for (const r of untagged) {
         const key = `${r.name || r.type} · ${shadesOf(r).join(" / ") || "?"}`;
-        groups.set(key,(groups.get(key)||0)+1);
+        groups.set(key, (groups.get(key) || 0) + 1);
       }
-      const lines = [...groups].map(([key,n])=>`<div>${esc(key)} ×${n}</div>`).join("");
-      sections.push(`<details class="fc-check"><summary>${esc(this._t("fcAudit"))} · ${untagged.length+unmatched.length}</summary>
-        <b>${esc(this._t("fcUnmatched"))} · ${unmatched.length}</b>${unmatched.map(s=>`<div>${esc(s)}</div>`).join("")}
-        <b>${esc(this._t("fcNoTag"))} · ${untagged.length}</b>${lines}</details>`);
+      const lines = [...groups].map(([key, n]) => `<div>${esc(key)} ×${n}</div>`).join("");
+      sections.push(`<details class="fc-check"><summary>${esc(this._t("rfid_checks"))} · ${untagged.length + unmatched.length}</summary>
+        <b>${esc(this._t("unmatched_ams_slots"))} · ${unmatched.length}</b>${unmatched.map((s) => `<div>${esc(s)}</div>`).join("")}
+        <b>${esc(this._t("rfid_none"))} · ${untagged.length}</b>${lines}</details>`);
     }
     return sections.join("");
   }
@@ -688,12 +723,12 @@ export class FilamentCard extends HTMLElement {
     const spools = m.low.spools.length ? m.low.spools : m.low.count ? [{ name: this._t("spools", { n: m.low.count }), grams: null }] : [];
     const more = (n) => (n > 0 ? `<div class="s-idle"><span class="ln more">${esc(this._t("more_n", { n }))}</span></div>` : "");
     const low = spools
-      .slice(0, m.rows ? spools.length : max)
+      .slice(0, max)
       .map(
         (sp) =>
           `<div class="s-warn"><span class="dot"></span><span class="ln">${esc(sp.name)}</span>${sp.grams !== null ? `<span class="lv strong">${esc(fmtGrams(sp.grams, locale))}</span>` : ""}</div>`,
       )
-      .join("") + (m.rows ? "" : more(spools.length - max));
+      .join("") + more(spools.length - max);
     if (low) {
       const head = m.low.threshold !== null ? `<div class="head"><b>${esc(this._t("below", { pct: fmtNum(m.low.threshold, 0, locale) }))}</b><span></span></div>` : "";
       rows.push(`<div class="low-block">${head}<div class="lines${m.s.low_stock ? ` clickable" role="button" tabindex="0" data-entity="${esc(m.s.low_stock)}` : ""}">${low}</div></div>`);
@@ -704,14 +739,14 @@ export class FilamentCard extends HTMLElement {
 
   _amsUnits() {
     const units = discoverAMS(this._hass);
-    return this._config.ams_printer ? units.filter(u=>u.parent===this._config.ams_printer) : units;
+    return this._config.ams_printer ? units.filter((u) => u.parent === this._config.ams_printer) : units;
   }
 
   _amsPanel() {
     const units = this._amsUnits();
     const states = this._hass.states;
     const locale = this._locale();
-    if (!units.length) return `<div class="empty">${esc(this._t("fcNone"))}</div>`;
+    if (!units.length) return `<div class="empty">${esc(this._t("no_ams"))}</div>`;
     const byTag = new Map();
     for (const row of this._stockCache?.stock?.rows || []) {
       const key = amsUid(row.rfid);
@@ -722,71 +757,86 @@ export class FilamentCard extends HTMLElement {
       const n = num(state?.state);
       return n === null ? "—" : `${fmtNum(n, 1, locale)} ${state.attributes.unit_of_measurement || ""}`;
     };
-    const multi = new Set(units.map(u => u.parent)).size > 1;
-    return units.map(({title, parentName, slots, metrics, alias}) => {
-      let details = "";
-      const drying = states[metrics.dry]?.state;
-      const left = states[metrics.left];
-      const remaining = num(left?.state);
-      const time = remaining > 0 ? fmtMinutes(remaining * ({ h: 60, min: 1, s: 1/60 }[left.attributes.unit_of_measurement] ?? 1), locale) : "";
-      const status = drying === "on" ? [this._t("fcOn"), time].filter(Boolean).join(" · ") : drying === "off" ? this._t("fcOff") : "—";
-      const buttons = slots.map((id) => {
-        const state = states[id];
-        const a = state?.attributes || {};
-        const slot = a.slot ?? amsTray.exec(id)?.[3] ?? "—";
-        const present = valid(state) && !a.empty && !a.unknown;
-        const row = present && byTag.get(amsUid(a.tray_uuid));
-        const active = present && a.active === true;
-        const color = [row?.color, a.color].find((v) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)) || "transparent";
-        const material = present ? row?.type || a.type || this._t("fcUnidentified") : this._t(!valid(state) ? "fcUnavailable" : a.empty ? "fcVacant" : "fcUnidentified");
-        const reading = row ? spoolReading(row) : null;
-        const {grams,pct} = reading?.grams != null ? reading : spoolReading({
-          remaining_g:a.remaining_weight_g, total_g:a.tray_weight, remaining_pct:a.remain_enabled === false ? null : a.remain
-        });
-        const mass = present ? fmtGrams(grams, locale) : "—";
-        const percent = present && pct !== null && pct >= 0 && pct <= 100 ? `${fmtNum(pct,0,locale)} %` : "—";
-        const open = present && this._amsSlot === id;
-        if (open) details = row ? this._spoolList([reading.grams===null ? {...row,remaining_g:grams,remaining_pct:pct,total_g:a.tray_weight}:row], material, locale) : `<div class="spool-data">${esc(a.name || material)} · ${esc(this._t("fcRFID"))}</div>`;
-        const badge = active ? this._t("fcActive") : present && a.in_extruder ? this._t("fcLoaded") : "";
-        return `<button type="button" class="ams-slot${active ? " loaded" : ""}" data-action="ams-slot" data-slot="${esc(id)}" aria-expanded="${open}" ${present ? "" : "disabled"}>
+    const multi = new Set(units.map((u) => u.parent)).size > 1;
+    return units
+      .map(({ title, parentName, slots, metrics, alias }) => {
+        let details = "";
+        const drying = states[metrics.dry]?.state;
+        const left = states[metrics.left];
+        const remaining = num(left?.state);
+        const time = remaining > 0 ? fmtMinutes(remaining * ({ h: 60, min: 1, s: 1 / 60 }[left.attributes.unit_of_measurement] ?? 1), locale) : "";
+        const status = drying === "on" ? [this._t("drying_on"), time].filter(Boolean).join(" · ") : drying === "off" ? this._t("drying_off") : "—";
+        const buttons = slots
+          .map((id) => {
+            const state = states[id];
+            const a = state?.attributes || {};
+            const slot = a.slot ?? amsTray.exec(id)?.[3] ?? "—";
+            const present = valid(state) && !a.empty && !a.unknown;
+            const row = present && byTag.get(amsUid(a.tray_uuid));
+            const active = present && a.active === true;
+            const color = [row?.color, a.color].find((v) => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)) || "transparent";
+            const material = present ? row?.type || a.type || this._t("spool_unidentified") : this._t(!valid(state) ? "slot_unavailable" : a.empty ? "slot_empty" : "spool_unidentified");
+            const reading = row ? spoolReading(row) : null;
+            const { grams, pct } =
+              reading?.grams != null
+                ? reading
+                : spoolReading({
+                    remaining_g: a.remaining_weight_g,
+                    total_g: a.tray_weight,
+                    remaining_pct: a.remain_enabled === false ? null : a.remain,
+                  });
+            const mass = present ? fmtGrams(grams, locale) : "—";
+            const percent = present && pct !== null && pct >= 0 && pct <= 100 ? `${fmtNum(pct, 0, locale)} %` : "—";
+            const open = present && this._amsSlot === id;
+            if (open)
+              details = row
+                ? this._spoolList([reading.grams === null ? { ...row, remaining_g: grams, remaining_pct: pct, total_g: a.tray_weight } : row], material, locale)
+                : `<div class="spool-data">${esc(a.name || material)} · ${esc(this._t("rfid_no_match"))}</div>`;
+            const badge = active ? this._t("tray_active") : present && a.in_extruder ? this._t("tray_loaded") : "";
+            return `<button type="button" class="ams-slot${active ? " loaded" : ""}" data-action="ams-slot" data-slot="${esc(id)}" aria-expanded="${open}" ${present ? "" : "disabled"}>
           <small>${esc(slot)}${badge ? ` · ${esc(badge)}` : ""}</small>
           <span class="reel" style="--fil:${present ? color : "transparent"}"></span><b>${esc(material)}</b><span>${esc(mass)}</span>
           ${present && pct !== null ? `<span class="fc-meter"><i style="width:${pct}%"></i></span>` : ""}<small>${esc(percent)}</small></button>`;
-      }).join("");
-      return `<section class="ams-unit"><div class="ams-head"><b>${esc((multi ? parentName+" · " : "")+(this._config[alias] || title))}</b><span><ha-icon icon="mdi:thermometer"></ha-icon>${esc(measure(metrics.temp))} · <ha-icon icon="mdi:water-percent"></ha-icon>${esc(measure(metrics.rh))}</span></div>
+          })
+          .join("");
+        return `<section class="ams-unit"><div class="ams-head"><b>${esc((multi ? parentName + " · " : "") + (this._config[alias] || title))}</b><span><ha-icon icon="mdi:thermometer"></ha-icon>${esc(measure(metrics.temp))} · <ha-icon icon="mdi:water-percent"></ha-icon>${esc(measure(metrics.rh))}</span></div>
         <div class="ams-slots${slots.length === 1 ? " single" : ""}">${buttons}</div>${details}
-        <div class="ams-dry${drying==="on" ? " fc-running":""}"><span><ha-icon icon="mdi:heat-wave"></ha-icon> ${esc(this._t("fcDry"))}</span><b>${esc(status)}</b></div></section>`;
-    }).join("");
+        <div class="ams-dry${drying === "on" ? " fc-running" : ""}"><span><ha-icon icon="mdi:heat-wave"></ha-icon> ${esc(this._t("drying"))}</span><b>${esc(status)}</b></div></section>`;
+      })
+      .join("");
   }
 
   _locations() {
     const locations = new Map();
     const units = this._amsUnits();
-    const multi = new Set(units.map(u => u.parent)).size > 1;
-    for (const unit of units) for (const id of unit.slots) {
-      const state = this._hass.states[id];
-      if (!valid(state)) continue;
-      const a = state.attributes;
-      const key = amsUid(a.tray_uuid);
-      if (a.empty || a.unknown || !key) continue;
-      const location = `${multi ? unit.parentName+" · " : ""}${this._config[unit.alias] || unit.title} · ${a.slot}`;
-      locations.set(key, locations.has(key) ? null : location);
-    }
+    const multi = new Set(units.map((u) => u.parent)).size > 1;
+    for (const unit of units)
+      for (const id of unit.slots) {
+        const state = this._hass.states[id];
+        if (!valid(state)) continue;
+        const a = state.attributes;
+        const key = amsUid(a.tray_uuid);
+        if (a.empty || a.unknown || !key) continue;
+        const location = `${multi ? unit.parentName + " · " : ""}${this._config[unit.alias] || unit.title} · ${a.slot}`;
+        locations.set(key, locations.has(key) ? null : location);
+      }
     return locations;
   }
 
   _spoolList(rows, type, locale) {
     const locations = this._locations();
-    return `<section class="spool-list" aria-live="polite">${rows.map((row, i) => {
-      const {grams,full,pct} = spoolReading(row);
-      const known = pct !== null && pct >= 0 && pct <= 100;
-      const level = known ? `<div class="level"><span style="width:${pct}%;${pct < stockThreshold(this._config) ? "background:var(--warning-color,#ed9500)" : ""}"></span></div>` : "";
-      const mass = `${fmtGrams(grams < 0 ? null : grams, locale)} / ${fmtGrams(full > 0 ? full : null, locale)}`;
-      const name = [row.vendor, row.name || row.type || type].filter(Boolean).join(" ");
-      const location = locations.get(amsUid(row.rfid)) || "AMS —";
-      const tag = this._t(amsUid(row.rfid) ? "fcTag" : "fcNoTag");
-      return `<article><div class="spool-info"><b>${rows.length > 1 ? `${i + 1}. ` : ""}${esc(name)}</b><strong>${known ? esc(fmtNum(pct, Number.isInteger(pct)?0:1, locale)) + " %" : "—"}</strong></div>${level}<div class="spool-info spool-data"><span>${esc(mass)}</span><span>${esc(location)}</span></div><small>${esc(tag)} · ${esc(row.color || "—")}</small></article>`;
-    }).join("")}</section>`;
+    return `<section class="spool-list" aria-live="polite">${rows
+      .map((row, i) => {
+        const { grams, full, pct } = spoolReading(row);
+        const known = pct !== null && pct >= 0 && pct <= 100;
+        const level = known ? `<div class="level"><span style="width:${pct}%;${pct < stockThreshold(this._config) ? "background:var(--warning-color,#ed9500)" : ""}"></span></div>` : "";
+        const mass = `${fmtGrams(grams < 0 ? null : grams, locale)} / ${fmtGrams(full > 0 ? full : null, locale)}`;
+        const name = [row.vendor, row.name || row.type || type].filter(Boolean).join(" ");
+        const location = locations.get(amsUid(row.rfid)) || `${this._t("ams")} —`;
+        const tag = this._t(amsUid(row.rfid) ? "rfid_detected" : "rfid_none");
+        return `<article><div class="spool-info"><b>${rows.length > 1 ? `${i + 1}. ` : ""}${esc(name)}</b><strong>${known ? esc(fmtNum(pct, Number.isInteger(pct) ? 0 : 1, locale)) + " %" : "—"}</strong></div>${level}<div class="spool-info spool-data"><span>${esc(mass)}</span><span>${esc(location)}</span></div><small>${esc(tag)} · ${esc(row.color || "—")}</small></article>`;
+      })
+      .join("")}</section>`;
   }
 
   _inventoryPanel(m) {
@@ -797,47 +847,68 @@ export class FilamentCard extends HTMLElement {
     if (this._stockMode === "empty" || this._stockMode === "unknown") {
       const empty = this._stockMode === "empty";
       const rows = empty ? m.depleted : m.unknown;
-      return link("counter","total",`‹ ${this._t("fcBack")}`) + `<b>${esc(this._t(empty?"fcEmpty":"fcUnknown"))} · ${rows.length}</b>` +
-        (rows.length ? this._spoolList(rows, "", locale) : esc(this._t("fcNoStock")));
+      return (
+        link("counter", "total", `‹ ${this._t("all_materials")}`) +
+        `<b>${esc(this._t(empty ? "spools_empty" : "weight_unknown"))} · ${rows.length}</b>` +
+        (rows.length ? this._spoolList(rows, "", locale) : esc(this._t("no_spools_here")))
+      );
     }
     const groups = new Map(m.total.by);
     const empty = new Map(m.consumed.by);
-    for (const type of empty.keys()) if (!groups.has(type)) groups.set(type,0);
+    for (const type of empty.keys()) if (!groups.has(type)) groups.set(type, 0);
     const parts = [];
-    if (m.unknown.length) parts.push(link("counter","unknown",`${this._t("fcUnknown")} · ${m.unknown.length}`));
+    if (m.unknown.length) parts.push(link("counter", "unknown", `${this._t("weight_unknown")} · ${m.unknown.length}`));
     if (!groups.size) return parts.join("") || `<div class="empty">${esc(this._t("no_spools"))}</div>`;
-    const weight = g => massLabel(g,locale);
-    const split = m.total.by.map(([type,n])=>`<div style="flex:${n};background:${m.color(type)}" title="${esc(type)} · ${n}"></div>`).join("");
-    if (split) parts.push(`<div class="tile"><div class="head"><b>${esc(this._t("in_stock_by_material"))}</b><span>${esc(this._t("spools",{n:m.total.count}))}</span></div><div class="split">${split}</div></div>`);
+    const weight = (g) => massLabel(g, locale);
+    const split = m.total.by.map(([type, n]) => `<div style="flex:${n};background:${m.color(type)}" title="${esc(type)} · ${n}"></div>`).join("");
+    if (split)
+      parts.push(
+        `<div class="tile"><div class="head"><b>${esc(this._t("in_stock_by_material"))}</b><span>${esc(this._t("spools", { n: m.total.count }))}</span></div><div class="split">${split}</div></div>`,
+      );
     const first = m.total.by[0]?.[0];
-    for (const [type,n] of groups) {
-      const open = this._expanded.get(type) ?? (!compact || type===first);
-      const items = [...(m.total.swatches.get(type)?.values() || [])].sort((a,b)=>b.count-a.count || b.grams-a.grams);
+    for (const [type, n] of groups) {
+      const open = this._expanded.get(type) ?? (!compact || type === first);
+      const items = [...(m.total.swatches.get(type)?.values() || [])].sort((a, b) => b.count - a.count || b.grams - a.grams);
       const more = compact && items.length > 6;
       const full = !more || this._showAll.has(type);
-      const info = [this._t("n_in_stock",{n}), empty.has(type) ? this._t("n_empty",{n:empty.get(type)}) : ""].filter(Boolean).join(" · ");
+      const info = [this._t("n_in_stock", { n }), empty.has(type) ? this._t("n_empty", { n: empty.get(type) }) : ""].filter(Boolean).join(" · ");
       const head = `<button type="button" class="fc-material" data-action="material" data-key="${esc(type)}" aria-expanded="${open}">
         <span style="background:${m.color(type)}"></span><span><b>${esc(type)}</b><small>${esc(info)}</small></span><strong>${esc(weight(m.total.weights.get(type) ?? 0))}</strong>
-        <ha-icon icon="mdi:chevron-${open?"up":"down"}"></ha-icon></button>`;
+        <ha-icon icon="mdi:chevron-${open ? "up" : "down"}"></ha-icon></button>`;
       let inner = "";
       if (open && items.length) {
-        inner = `<div class="shade-grid">${items.slice(0,full?items.length:6).map(({key,shades,count,grams,rows})=>{
-          const colors = shades.length>1 ? shades : [shades[0]||"transparent",shades[0]||"transparent"];
-          const token = JSON.stringify([type,key]);
-          const selected = this._shade===token;
-          const positions = rows.map(r=>locations.get(amsUid(r.rfid))).filter(Boolean);
-          const ranges = [...new Set(rows.map(r=>r.name || type))];
-          const label = esc([type,key,`×${count}`,weight(grams),...ranges,...positions].join(" · "));
-          const button = `<button type="button" class="shade${positions.length?" in-ams":""}" data-action="shade" data-shade="${esc(token)}" aria-expanded="${selected}" aria-label="${label}" title="${label}">
-            <span class="sample" style="--shade:linear-gradient(120deg,${colors.join(",")})">${shades.length?"":"?"}</span><b>×${count}</b><span class="mass">${esc(weight(grams))}</span></button>`;
-          if (!selected) return button;
-          const filter = ranges.includes(this._range) ? this._range : "";
-          const choices = ranges.length<2 ? "" : `<div class="fc-actions" role="group" aria-label="${esc(this._t("fcRange"))}">${["",...ranges].map(r=>`<button type="button" class="fc-filter" data-action="range" data-key="${esc(r)}" aria-pressed="${filter===r}">${esc(r||this._t("fcFamily"))}</button>`).join("")}</div>`;
-          const detail = this._spoolList(rows.filter(r=>!filter || (r.name||type)===filter),type,locale);
-          return button+`<div class="fc-detail">${link("close-shade",type,`${type} · ${key}   × ${this._t("fcClose")}`)}${choices}${detail}</div>`;
-        }).join("")}</div>`;
-        if (more) inner+=link("all-colors",type,full?this._t("fcLess"):this._t("fcColors",{n:items.length}));
-      } else if (open) inner=this._spoolList(m.depleted.filter(r=>(r.type||"—")===type),type,locale);
+        inner = `<div class="shade-grid">${items
+          .slice(0, full ? items.length : 6)
+          .map(({ key, shades, count, grams, rows }) => {
+            const colors = shades.length > 1 ? shades : [shades[0] || "transparent", shades[0] || "transparent"];
+            const token = JSON.stringify([type, key]);
+            const selected = this._shade === token;
+            const positions = rows.map((r) => locations.get(amsUid(r.rfid))).filter(Boolean);
+            const ranges = [...new Set(rows.map((r) => r.name || type))];
+            const label = esc([type, key, `×${count}`, weight(grams), ...ranges, ...positions].join(" · "));
+            const button = `<button type="button" class="shade${positions.length ? " in-ams" : ""}" data-action="shade" data-shade="${esc(token)}" aria-expanded="${selected}" aria-label="${label}" title="${label}">
+            <span class="sample" style="--shade:linear-gradient(120deg,${colors.join(",")})">${shades.length ? "" : "?"}</span><b>×${count}</b><span class="mass">${esc(weight(grams))}</span></button>`;
+            if (!selected) return button;
+            const filter = ranges.includes(this._range) ? this._range : "";
+            const choices =
+              ranges.length < 2
+                ? ""
+                : `<div class="fc-actions" role="group" aria-label="${esc(this._t("product_range"))}">${["", ...ranges].map((r) => `<button type="button" class="fc-filter" data-action="range" data-key="${esc(r)}" aria-pressed="${filter === r}">${esc(r || this._t("all_ranges"))}</button>`).join("")}</div>`;
+            const detail = this._spoolList(
+              rows.filter((r) => !filter || (r.name || type) === filter),
+              type,
+              locale,
+            );
+            return button + `<div class="fc-detail">${link("close-shade", type, `${type} · ${key}   × ${this._t("close")}`)}${choices}${detail}</div>`;
+          })
+          .join("")}</div>`;
+        if (more) inner += link("all-colors", type, full ? this._t("show_fewer_colors") : this._t("show_all_colors", { n: items.length }));
+      } else if (open)
+        inner = this._spoolList(
+          m.depleted.filter((r) => (r.type || "—") === type),
+          type,
+          locale,
+        );
       parts.push(`<section class="fc-group" data-key="${esc(type)}">${head}${inner}</section>`);
     }
     return parts.join("");

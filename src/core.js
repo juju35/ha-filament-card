@@ -26,7 +26,9 @@ export const TABS = ["alerts", "stock", "prints"];
 export const BAMBU_TABS = ["stock", "ams", "alerts"];
 export const amsTray = /^sensor\.(.+_ams_(\d+))_(?:emplacement|tray|slot)_(\d+)$/i;
 export const amsUid = (v) => {
-  const key = String(v ?? "").trim().toLowerCase();
+  const key = String(v ?? "")
+    .trim()
+    .toLowerCase();
   return /^(0+|unknown|unavailable|none|null)$/.test(key) ? "" : key;
 };
 export const HISTORY_TTL = 5 * 60000;

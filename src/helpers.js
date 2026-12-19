@@ -94,6 +94,8 @@ export const byMaterial = (obj) =>
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
 // Bambu Lab exposes structured spools on the inventory count sensor, not the weight sensor.
+// A list option given as a single value in YAML (`watch_materials: PETG`) counts as a list of one.
+export const asList = (v) => list(typeof v === "string" ? [v] : v);
 export const quantity = (v) => {
   const n = num(v);
   return n !== null && n >= 0 ? n : null;
@@ -102,19 +104,18 @@ export const spoolReading = (row) => {
   const grams = quantity(row.remaining_g);
   const full = quantity(row.total_g);
   const pct = quantity(row.remaining_pct);
-  const derived = grams !== null && full > 0 ? 100 * grams / full : null;
+  const derived = grams !== null && full > 0 ? (100 * grams) / full : null;
   return { grams, full, pct: derived !== null && derived <= 100 ? derived : pct !== null && pct <= 100 ? pct : null };
 };
-export const massLabel = (v, locale) => !Number.isFinite(v) ? "—" : v < 1000 ? fmtGrams(v,locale) :
-  `${(v/1000).toLocaleString(locale,{maximumFractionDigits:2})} kg`;
-export const shadesOf = row => {
-  const hex = v => typeof v === "string" && /^#[\da-f]{6}([\da-f]{2})?$/i.test(v);
+export const massLabel = (v, locale) => (!Number.isFinite(v) ? "—" : v < 1000 ? fmtGrams(v, locale) : `${(v / 1000).toLocaleString(locale, { maximumFractionDigits: 2 })} kg`);
+export const shadesOf = (row) => {
+  const hex = (v) => typeof v === "string" && /^#[\da-f]{6}([\da-f]{2})?$/i.test(v);
   const palette = Array.isArray(row.colors) ? row.colors.filter(hex) : [];
   if (!palette.length && hex(row.color)) palette.push(row.color);
-  return palette.map(c => c.toUpperCase().replace(/^(#.{6})FF$/, "$1"));
+  return palette.map((c) => c.toUpperCase().replace(/^(#.{6})FF$/, "$1"));
 };
-export const shadeName = row => `${row.type || "—"} · ${shadesOf(row).join(" / ") || "?"}`;
-export const stockThreshold = c => Math.min(100, Math.max(1, Math.round(num(c.low_threshold) ?? 10)));
+export const shadeName = (row) => `${row.type || "—"} · ${shadesOf(row).join(" / ") || "?"}`;
+export const stockThreshold = (c) => Math.min(100, Math.max(1, Math.round(num(c.low_threshold) ?? 10)));
 export const bambuStock = (sensor, config = {}) => {
   const rows = sensor?.attributes?.spools;
   if (!valid(sensor) || !Array.isArray(rows) || num(sensor.state) !== rows.length) return null;
@@ -124,13 +125,15 @@ export const bambuStock = (sensor, config = {}) => {
   const weights = new Map();
   const swatches = new Map();
   const threshold = stockThreshold(config);
-  const available = new Set(), uncertain = new Set();
+  const available = new Set(),
+    uncertain = new Set();
   const spools = [];
-  const unknown = [], depleted = [];
+  const unknown = [],
+    depleted = [];
   for (const row of rows) {
     if (!row || typeof row !== "object") return null;
     const type = String(row.type || "—");
-    const {grams, pct} = spoolReading(row);
+    const { grams, pct } = spoolReading(row);
     if (grams !== 0) (grams === null ? uncertain : available).add(type).add(shadeName(row));
     if (grams === null) {
       unknown.push(row);
@@ -150,7 +153,7 @@ export const bambuStock = (sensor, config = {}) => {
     const shade = group.get(key) ?? { key, shades, count: 0, grams: 0, rows: [] };
     shade.rows.push(row);
     shade.count++;
-    shade.grams += grams === null || grams < 0 ? NaN : grams;
+    shade.grams += grams;
     group.set(key, shade);
     const previous = weights.get(type) ?? 0;
     weights.set(type, previous + grams);
@@ -158,11 +161,14 @@ export const bambuStock = (sensor, config = {}) => {
       spools.push({ row, pct, grams });
     }
   }
-  spools.sort((a,b)=>a.pct-b.pct || a.grams-b.grams);
-  const watches = new Set([...list(config.watch_materials), ...list(config.watch_colors)]);
-  const missing = [...watches].filter(key=>!available.has(key) && !uncertain.has(key));
+  spools.sort((a, b) => a.pct - b.pct || a.grams - b.grams);
+  const watches = new Set([...asList(config.watch_materials), ...asList(config.watch_colors)]);
+  const missing = [...watches].filter((key) => !available.has(key) && !uncertain.has(key));
   return {
-    unknown, depleted, rows, missing,
+    unknown,
+    depleted,
+    rows,
+    missing,
     total: { count: rows.length - emptyCount - unknown.length, by: byMaterial(Object.fromEntries(counts)), weights, swatches },
     consumed: { count: emptyCount, by: byMaterial(Object.fromEntries(empty)) },
     low: { count: spools.length, threshold, spools },

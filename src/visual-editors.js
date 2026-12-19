@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { BAMBU_TABS, LANGUAGES, TABS } from "./core.js";
 import { discoverAMS, inventoryOptions } from "./entity-discovery.js";
-import { lang, list, shadeName, t } from "./helpers.js";
+import { asList, lang, list, shadeName, t } from "./helpers.js";
 
 export const DEFAULTS = {
   low_threshold: 10,
@@ -39,32 +39,26 @@ export class FilamentCardEditor extends HTMLElement {
   }
 
   _label(name) {
-    if (name === "bambu_inventory") return "Bambu Lab – Filament Inventory";
     if (name.startsWith("ams_name_")) {
-      const u = discoverAMS(this._hass).find(unit=>unit.alias===name);
-      if (u) return `${t(this._hass,this._config,"fcAMS")} · ${u.parentName} · ${u.title}`;
+      const unit = discoverAMS(this._hass).find((u) => u.alias === name);
+      if (unit) return `${t(this._hass, this._config, "ams_name")} · ${unit.parentName} · ${unit.title}`;
     }
     return t(this._hass, this._config, name);
   }
 
   _schema() {
-    const id = this._config.bambu_inventory;
-    const tabs = id ? BAMBU_TABS : TABS;
-    const toggles = this.constructor.toggles.filter(k=>!id || !k.includes("printers"));
-    if (id) toggles.push("compact_stock");
-    const options = inventoryOptions(this._hass).slice();
-    const units = id ? discoverAMS(this._hass) : [];
-    const parents = [...new Map(units.map(u=>[u.parent,u.parentName]))].map(([value,label])=>({value,label}));
-    if (id && !options.some(o=>o.value===id)) options.push({value:id,label:id});
-    const rows = id ? list(this._hass.states[id]?.attributes?.spools).filter(r=>r?.type) : [];
-    const multi = (name,values) => ({name,selector:{select:{multiple:true,mode:"dropdown",
-      options:[...new Set([...values,...list(this._config[name])])].sort().map(value=>({value,label:value}))}}});
-    const tr = (k) => k === "tab_ams" ? "AMS" : t(this._hass, this._config, k);
+    const tr = (key) => t(this._hass, this._config, key === "tab_ams" ? "ams" : key);
+    const inventory = this._config.bambu_inventory;
+    const tabs = inventory ? BAMBU_TABS : TABS;
+    // The printer rows belong to the add-on: an inventory sensor has none.
+    const toggles = this.constructor.toggles.filter((name) => !inventory || !name.includes("printers"));
+    if (inventory) toggles.push("compact_stock");
+    const sources = inventoryOptions(this._hass).slice();
+    // A sensor of the YAML that is not (yet) discovered stays selectable.
+    if (inventory && !sources.some((option) => option.value === inventory)) sources.push({ value: inventory, label: inventory });
     return [
       { name: "title", selector: { text: {} } },
-      { name: "bambu_inventory", selector: { select: { mode: "dropdown", options: [
-        { value: "", label: "Filament Manager" }, ...options,
-      ] } } },
+      { name: "bambu_inventory", selector: { select: { mode: "dropdown", options: [{ value: "", label: "Filament Manager" }, ...sources] } } },
       { type: "grid", name: "", schema: toggles.map((name) => ({ name, selector: { boolean: {} } })) },
       {
         name: "illustration_theme",
@@ -79,13 +73,15 @@ export class FilamentCardEditor extends HTMLElement {
         name: "default_tab",
         selector: { select: { mode: "dropdown", options: ["auto", ...tabs].map((value) => ({ value, label: tr(value === "auto" ? "tab_auto" : `tab_${value}`) })) } },
       },
-      ...(id ? [
-        {name:"low_threshold",selector:{number:{min:1,max:100,step:1,mode:"box",unit_of_measurement:"%"}}},
-        multi("watch_materials",rows.map(r=>r.type)),
-        multi("watch_colors",rows.map(shadeName)),
-        ...(parents.length>1 || this._config.ams_printer ? [{name:"ams_printer",selector:{select:{mode:"dropdown",options:[{value:"",label:tr("fcAllPrinters")},...parents]}}}] : []),
-        ...units.filter(u=>!this._config.ams_printer||u.parent===this._config.ams_printer).map(u=>({name:u.alias,selector:{text:{}}})),
-      ] : [{
+      ...(inventory ? this._inventoryFields(inventory, tr) : this._managerFields()),
+      { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "", label: tr("lang_auto") }, ...LANGUAGES.map(([value, label]) => ({ value, label }))] } } },
+    ];
+  }
+
+  // The options of the Filament Manager add-on.
+  _managerFields() {
+    return [
+      {
         type: "grid",
         name: "",
         schema: [
@@ -95,8 +91,37 @@ export class FilamentCardEditor extends HTMLElement {
       },
       { name: "printers", selector: { entity: { domain: "sensor", multiple: true } } },
       { name: "manager_path", selector: { text: {} } },
-      { name: "currency", selector: { text: {} } }]),
-      { name: "language", selector: { select: { mode: "dropdown", options: [{ value: "", label: tr("lang_auto") }, ...LANGUAGES.map(([value, label]) => ({ value, label }))] } } },
+      { name: "currency", selector: { text: {} } },
+    ];
+  }
+
+  // The options of a Bambu Lab inventory sensor: the stock alerts, the watches, then the AMS printer and names.
+  _inventoryFields(inventory, tr) {
+    const rows = list(this._hass.states[inventory]?.attributes?.spools).filter((row) => row?.type);
+    // The values of the inventory, plus the ones already in the YAML (a watch on a color not in stock stays listed).
+    const watch = (name, values) => ({
+      name,
+      selector: {
+        select: {
+          multiple: true,
+          mode: "dropdown",
+          options: [...new Set([...values, ...asList(this._config[name])])].sort().map((value) => ({ value, label: value })),
+        },
+      },
+    });
+    const units = discoverAMS(this._hass);
+    const printers = [...new Map(units.map((unit) => [unit.parent, unit.parentName]))].map(([value, label]) => ({ value, label }));
+    const shown = units.filter((unit) => !this._config.ams_printer || unit.parent === this._config.ams_printer);
+    const choosePrinter = printers.length > 1 || this._config.ams_printer;
+    return [
+      { name: "low_threshold", selector: { number: { min: 1, max: 100, step: 1, mode: "box", unit_of_measurement: "%" } } },
+      watch(
+        "watch_materials",
+        rows.map((row) => row.type),
+      ),
+      watch("watch_colors", rows.map(shadeName)),
+      ...(choosePrinter ? [{ name: "ams_printer", selector: { select: { mode: "dropdown", options: [{ value: "", label: tr("all_printers") }, ...printers] } } }] : []),
+      ...shown.map((unit) => ({ name: unit.alias, selector: { text: {} } })),
     ];
   }
 
@@ -107,10 +132,11 @@ export class FilamentCardEditor extends HTMLElement {
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
         const next = cleanConfig({ ...ev.detail.value });
-        if (!!next.bambu_inventory !== !!this._config.bambu_inventory) {
-          if (next.tabs) next.tabs = list(next.tabs).filter(k=>["alerts","stock"].includes(k));
+        // Switching the source: only the tabs both sources have are kept ("ams" and "prints" are not shared).
+        if (Boolean(next.bambu_inventory) !== Boolean(this._config.bambu_inventory)) {
+          if (next.tabs) next.tabs = list(next.tabs).filter((tab) => ["alerts", "stock"].includes(tab));
           if (!next.tabs?.length) delete next.tabs;
-          if (["ams","prints"].includes(next.default_tab)) delete next.default_tab;
+          if (["ams", "prints"].includes(next.default_tab)) delete next.default_tab;
         }
         this._config = next;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
@@ -141,7 +167,7 @@ export const cleanConfig = (value) => {
   const config = { ...value };
   for (const [k, v] of Object.entries(config)) {
     if (k === "entities") continue;
-    if (k === "tabs" && JSON.stringify(v)===JSON.stringify(BAMBU_TABS)) delete config[k];
+    if (k === "tabs" && JSON.stringify(v) === JSON.stringify(BAMBU_TABS)) delete config[k];
     if (v === "" || v === undefined || v === null || (Array.isArray(v) && !v.length) || (k in DEFAULTS && JSON.stringify(v) === JSON.stringify(DEFAULTS[k]))) delete config[k];
   }
   return config;
