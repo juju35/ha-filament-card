@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 - 2026-12-18
+## 1.2.0 - 2026-12-19
 
 ### Features
 - Both cards can use a Bambu Lab filament inventory sensor directly for stock by material, remaining weight and low-stock alerts.

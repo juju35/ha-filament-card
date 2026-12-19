@@ -86,3 +86,53 @@ export const allGood = {
   "sensor.filament_manager_ams_unmatched": { state: "0", attributes: { ...states["sensor.filament_manager_ams_unmatched"].attributes, trays: [] } },
   "sensor.filament_manager_printer_x1_carbon_status": { state: "idle", attributes: { ...states["sensor.filament_manager_printer_x1_carbon_status"].attributes, mc_percent: null, mc_remaining_time: null, subtask_name: null } },
 };
+
+// A Bambu Lab filament inventory, without the add-on (`bambu_inventory`): the inventory sensor counts its spools and
+// lists them in `spools`, and the AMS trays are sensors of their own whose `tray_uuid` matches a spool's `rfid`.
+// Eight spools: three under the 10 % threshold or empty, one of unknown weight, one without RFID tag. Added to the
+// states of a capture as overrides.
+const INVENTORY_ID = "sensor.my_filament_inventory";
+const spool = (id, vendor, type, name, color, remaining_g, rfid, extra = {}) => ({
+  id,
+  vendor,
+  type,
+  name,
+  color,
+  colors: [color],
+  remaining_g,
+  total_g: 1000,
+  remaining_pct: remaining_g === null ? null : remaining_g / 10,
+  rfid,
+  ...extra,
+});
+const SPOOLS = [
+  spool(1, "Bambu Lab", "PLA", "PLA Basic", "#FFFFFF", 820, "A1B2C3D4"),
+  spool(2, "Bambu Lab", "PLA", "PLA Basic", "#1C1C1C", 640, "A1B2C3D5"),
+  spool(3, "Bambu Lab", "PETG", "PETG Basic", "#1E5AA8", 55, "A1B2C3D6"),
+  spool(4, "Bambu Lab", "PLA", "PLA Matte", "#F4EBD0", 95, "A1B2C3D7"),
+  spool(5, "Bambu Lab", "PETG", "PETG HF", "#8E9089", 960, "A1B2C3D8"),
+  spool(6, "Sunlu", "TPU", "TPU 95A", "#6F42C1", 450, ""),
+  spool(7, "Bambu Lab", "ABS", "ABS", "#C0392B", 0, "A1B2C3D9"),
+  spool(8, "Bambu Lab", "PLA", "PLA Silk", "#D4AF37", null, "A1B2C3DA", { colors: ["#D4AF37", "#1E5AA8"] }),
+];
+const tray = (slot, state, color, uuid, extra = {}) => ({
+  entity_id: `sensor.x1_carbon_ams_1_tray_${slot}`,
+  state,
+  attributes: { friendly_name: `X1 Carbon AMS 1 Tray ${slot}`, slot, color, tray_uuid: uuid, empty: false, unknown: false, active: false, remain: 80, ...extra },
+});
+const AMS_SENSORS = [
+  tray(1, "PLA", "#FFFFFF", "a1b2c3d4", { active: true, in_extruder: true, remain: 82 }),
+  tray(2, "PLA", "#1C1C1C", "A1B2C3D5", { remain: 64 }),
+  tray(3, "PETG", "#1E5AA8", "A1B2C3D6", { remain: 5 }),
+  // No spool of the inventory carries this tag.
+  tray(4, "ABS", "#C0392B", "FFEEDDCC", { remain: 80 }),
+  { entity_id: "sensor.x1_carbon_ams_1_temperature", state: "24.6", attributes: { friendly_name: "X1 Carbon AMS 1 Temperature", unit_of_measurement: "°C", device_class: "temperature" } },
+  { entity_id: "sensor.x1_carbon_ams_1_humidity", state: "32", attributes: { friendly_name: "X1 Carbon AMS 1 Humidity", unit_of_measurement: "%", device_class: "humidity" } },
+  { entity_id: "binary_sensor.x1_carbon_ams_1_drying", state: "on", attributes: { friendly_name: "X1 Carbon AMS 1 Drying" } },
+  { entity_id: "sensor.x1_carbon_ams_1_remaining_drying_time", state: "95", attributes: { friendly_name: "X1 Carbon AMS 1 Remaining drying time", unit_of_measurement: "min" } },
+];
+export const inventorySensor = INVENTORY_ID;
+export const inventory = Object.fromEntries([
+  [INVENTORY_ID, { entity_id: INVENTORY_ID, state: String(SPOOLS.length), attributes: { friendly_name: "Bambu Lab Filament Inventory", spools: SPOOLS } }],
+  ...AMS_SENSORS.map((s) => [s.entity_id, s]),
+]);

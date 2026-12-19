@@ -191,15 +191,22 @@ default_tab: prints
 | `show_summary` | both | `true` | Summary tiles |
 | `show_printers` | both | `true` | Printer strips |
 | `show_idle_printers` | both | `true` | Strips of the printers that are not printing too |
-| `show_tabs` | both | `true` | Tabs (alerts, stock, prints) |
-| `tabs` | both | all | Tabs shown, among `alerts`, `stock` and `prints`; with one alone, no tab bar |
-| `default_tab` | both | `auto` | Tab opened first: `auto` (alerts when there are some, stock otherwise), `alerts`, `stock` or `prints` |
+| `show_tabs` | both | `true` | Tabs (alerts, stock, prints; stock, AMS, alerts with `bambu_inventory`) |
+| `tabs` | both | all | Tabs shown, among `alerts`, `stock` and `prints` (`stock`, `ams` and `alerts` with `bambu_inventory`); with one alone, no tab bar |
+| `default_tab` | both | `auto` | Tab opened first: `auto` (alerts when there are some, stock otherwise), `alerts`, `stock`, `prints` (or `ams` with `bambu_inventory`) |
 | `days` | both | `7` | Days of the print log (1 to 31), read from the history of the last print sensor |
 | `max_items` | both | `5` | Rows per list (trays, prints to confirm, low spools, previous prints, materials of the stock). Beyond it, the stock gathers the least stocked materials in one *N other materials* row (and bar segment) and the other lists end with *+ N more* |
 | `printers` | both | All | Printer status sensors to show, in this order |
 | `manager_path` | both | Found | Path of the add-on's page in Home Assistant for the **Assign**, **Review** and **Open Filament Manager** buttons (its sidebar panel, found by itself); `""` hides the buttons, and the rows then open their sensor |
 | `currency` | both | Home Assistant's | Currency of the costs (ISO 4217 code) |
 | `entities` | both | The add-on's | *YAML only.* Sensors to read instead of the add-on's: `pending`, `low_stock`, `unmatched`, `last_print`, `total`, `consumed` |
+| `bambu_inventory` | both | – | Entity ID of a Bambu Lab filament inventory count sensor, read instead of the add-on (see [Bambu Lab inventory without the add-on](#bambu-lab-inventory-without-the-add-on)) |
+| `low_threshold` | both | `10` | `bambu_inventory` only: a spool is low under this percentage (1 to 100) |
+| `compact_stock` | both | `true` | `bambu_inventory` only: preview six colors in the first material; `false` expands every material |
+| `watch_materials` | both | – | `bambu_inventory` only: materials reported when none is left (a single value works too) |
+| `watch_colors` | both | – | `bambu_inventory` only: material and color pairs reported when none is left, as `"PLA · #FFFFFF"` |
+| `ams_printer` | both | All | `bambu_inventory` only: the printer whose AMS units are shown |
+| `ams_name_<unit>` | both | – | `bambu_inventory` only: a name for an AMS unit (set from the editor) |
 | `language` | both | Auto | Force language: `fr`, `en`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 
 ## Screenshots
@@ -239,6 +246,28 @@ Nothing to check: the stock tab opens first and the pill says so:
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/card-all-good.png" alt="filament card all good" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/card-all-good-dark.png" alt="filament card all good dark" width="400"> |
+
+### Bambu Lab inventory
+
+A Bambu Lab inventory sensor in place of the add-on (`bambu_inventory`): the stock by material and color, the AMS units with their trays and drying, and the alerts (spools under the threshold, a watched material out of stock; one spool without RFID tag and one tray with no match are listed under the RFID checks).
+
+The stock tab:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/inventory-stock.png" alt="Bambu Lab inventory stock tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/inventory-stock-dark.png" alt="Bambu Lab inventory stock tab dark" width="400"> |
+
+The AMS tab:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/inventory-ams.png" alt="Bambu Lab inventory AMS tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/inventory-ams-dark.png" alt="Bambu Lab inventory AMS tab dark" width="400"> |
+
+The alerts tab:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/inventory-alerts.png" alt="Bambu Lab inventory alerts tab" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-filament-card/main/screenshots/inventory-alerts-dark.png" alt="Bambu Lab inventory alerts tab dark" width="400"> |
 
 ### Filament Mini Card
 
