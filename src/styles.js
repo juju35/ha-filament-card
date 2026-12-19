@@ -161,7 +161,7 @@ export const FULL_STYLE = `
   .ams-unit .ams-head b { overflow-wrap: anywhere; }
   .ams-unit .ams-slot small { font-size: 12px; }
   .ams-unit .reel { outline: 2px solid #8885; outline-offset: 2px; margin: 4px; }
-  @container fc-card (max-width:330px) { .ams-unit .ams-slots: not(.single) { grid-template-columns: 1fr 1fr; } }
+  @container fc-card (max-width: 330px) { .ams-unit .ams-slots:not(.single) { grid-template-columns: 1fr 1fr; } }
   .shade-grid button.shade:is(:hover,:focus-visible,[aria-expanded=true]) { outline: 2px solid var(--primary-color); outline-offset: -1px; }
   .shade-grid .spool-list { grid-column: 1 / -1; display: grid; gap: 5px; }
   .spool-list article { padding: 9px 10px; background: var(--ha-card-background,var(--card-background-color)); border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
