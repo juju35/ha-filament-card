@@ -346,29 +346,29 @@ test("the mini card is the banner alone and switches to the full card and back",
   assert.match(html(plainMini), /class="header"/);
 });
 
-test("the banner: the still shelf at rest, the big spool turning only while printing, a still badge when spools run low", async () => {
+test("the banner: the workshop still at rest, the spool in use turning only while printing, a still badge when spools run low", async () => {
   const { card } = await newCard();
   const h = html(card);
-  // Printing: the big spool in the color of the most stocked material (PLA), its strand, the light on the progress.
+  // Printing: the spool in use in the color of the most stocked material (PLA), its strand, the light on the progress.
   assert.match(h, /<g class="spin">/);
   assert.match(h, /class="strand" d="[^"]*" stroke="#e8590c"/);
-  assert.match(h, /<circle class="fil" r="27" fill="#e8590c"/);
+  assert.match(h, /<circle class="fil" r="9.7" fill="#e8590c"/);
   assert.match(h, /class="lb"/);
   assert.match(h, /class="fc-ground"><div class="run" style="width:64%"><\/div>/);
-  assert.doesNotMatch(h, /class="board"/);
+  assert.match(h, /class="printer on"/);
   assert.doesNotMatch(h, /banner night/);
-  // At rest: the shelf, nothing that moves.
+  // At rest: the printer off, nothing that moves.
   const { card: idle } = await newCard({}, { overrides: allGood });
   const i = html(idle);
-  assert.match(i, /class="board"/);
+  assert.match(i, /class="printer"/);
   assert.match(i, /class="spool empty"/);
   assert.doesNotMatch(i, /class="spin"|class="strand"|class="lb"|class="run"/);
   const { card: low } = await newCard({}, { overrides: { ...allGood, "sensor.filament_manager_low_stock_spools": states["sensor.filament_manager_low_stock_spools"] } });
-  assert.match(html(low), /<circle class="lb" cx="146"/);
+  assert.match(html(low), /<circle class="lb" cx="304"/);
   // Paused: the progress stays, without the light, and the spool stands still.
   const { card: paused } = await newCard({}, { overrides: { "sensor.filament_manager_printer_x1_carbon_status": { state: "paused" } } });
   assert.match(html(paused), /class="fc-ground"><div style="width:64%">/);
-  assert.match(html(paused), /class="board"/);
+  assert.match(html(paused), /class="printer"/);
   const { card: dark } = await newCard({}, { hass: { themes: { darkMode: true } } });
   assert.match(html(dark), /class="banner night/);
   const { card: day } = await newCard({ illustration_theme: "day" }, { hass: { themes: { darkMode: true } } });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 - 2026-12-22
+
+### Features
+- The illustrated header is redrawn as a workshop: a pegboard of ten spools in the colors of the materials in stock, and a 3D printer on its workbench.
+- While a printer prints, the spool in use turns and feeds its strand to the lit printer, and the light still runs along the progress on the floor. At rest the printer is off and nothing moves; the low stock badge and the empty spool are kept.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 1.2.0 - 2026-12-19
 
 ### Features

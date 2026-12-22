@@ -209,74 +209,93 @@ export const MINI_STYLE = `
   .mini-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;
 
-// The illustrated header, quiet unless a printer prints.
-// At rest: a workshop shelf with four spools of the most stocked materials, each as full as it shows — a full one, one
-// used a little, a nearly empty one (a still amber badge on it when spools run low), and an empty one (dashed, when
-// spools were used up, otherwise half full). Nothing moves.
-// While printing: one big spool in the color of the most stocked material turns slowly and feeds its strand to the
-// right, and a light runs along the ground strip, filled with the print's progress. Every animation loops in 2.4 s
+// The illustrated header, quiet unless a printer prints: a workshop, 230 × 80 (x 200 to 430), with a pegboard of ten spools
+// in the colors of the materials in stock and a 3D printer on the workbench.
+// At rest: the printer is off and nothing moves; the spools show from full to nearly empty (a still amber badge on that one
+// when spools run low), the last one empty (dashed) when spools were used up.
+// While printing: the spool in use, in the color of the most stocked material, turns slowly and feeds its strand to the lit
+// printer, and a light runs along the ground strip, filled with the print's progress. Every animation loops in 2.4 s
 // (the spool turns a quarter turn, its spokes in a cross), so the README GIFs loop seamlessly.
-export const spoolSvg = (x, color, fill) => {
-  const r = 7 + Math.max(0, Math.min(1, fill)) * 13;
-  const body =
-    fill > 0
-      ? `<circle class="fil" cx="0" cy="0" r="${r.toFixed(1)}" fill="${color}"/><path class="wind" d="M${(-r * 0.7).toFixed(1)} ${(-r * 0.35).toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(r * 0.7).toFixed(1)} ${(-r * 0.35).toFixed(1)}"/>`
-      : "";
-  return `<g class="spool" transform="translate(${x} 40)"><circle class="flange" r="22"/>${body}<circle class="hub" r="7"/><circle class="hole" r="3"/></g>`;
+export const spoolSvg = (x, y, r, color, fill, inside = "") => {
+  const hub = r * 0.4;
+  const fil = hub + Math.max(0, Math.min(1, fill)) * (r * 0.84 - hub);
+  return `<g class="spool${fill > 0 ? "" : " empty"}" transform="translate(${x} ${y})"><circle class="flange" r="${r}"/>${
+    fill > 0 ? `<circle class="fil" r="${fil.toFixed(1)}" fill="${color}"/><circle class="wind" r="${((fil + hub) / 2).toFixed(1)}"/>` : ""
+  }${inside || `<circle class="hub" r="${hub.toFixed(1)}"/><circle class="hole" r="${(r * 0.17).toFixed(1)}"/>`}</g>`;
 };
 
-export const shelfSvg = (c, low, empty) =>
-  '<rect class="board" x="0" y="64" width="220" height="5" rx="2"/>' +
-  '<rect class="bracket" x="20" y="69" width="4" height="9"/><rect class="bracket" x="196" y="69" width="4" height="9"/>' +
-  spoolSvg(30, c[0], 1) +
-  spoolSvg(80, c[1], 0.75) +
-  spoolSvg(130, c[2], 0.15) +
-  (low ? '<circle class="lb" cx="146" cy="24" r="5"/>' : "") +
-  (empty
-    ? '<g class="spool empty" transform="translate(180 40)"><circle class="flange" r="22"/><circle class="hub" r="7"/><circle class="hole" r="3"/></g>'
-    : spoolSvg(180, c[0], 0.5));
+// The other spools of the pegboard: their place, and how full each one is.
+export const SPOOLS = [[234, 16, 1], [254.5, 16, 0.8], [275, 16, 1], [295.5, 16, 0.55], [316, 16, 0.9], [234, 41, 0.7], [254.5, 41, 1], [295.5, 41, 0.12], [316, 41, 0.45]];
 
-// The big spool, on the right of the box (a narrow card shows its right part only).
-export const bigSpoolSvg = (color, low) =>
-  '<g transform="translate(180 37)"><circle class="flange" r="33"/>' +
-  `<circle class="fil" r="27" fill="${color}"/><path class="wind" d="M-19 -13A23 23 0 0 1 19 -13"/>` +
-  '<g class="spin"><circle class="hub" r="10"/><circle class="hole" r="3.5"/><path class="spoke" d="M0 -10V-5M0 5V10M-10 0H-5M5 0H10"/></g></g>' +
-  `<path class="strand" d="M204 60C212 72 222 76 240 77" stroke="${color}"/>` +
-  (low ? '<circle class="lb" cx="203" cy="10" r="5"/>' : "");
+export const sceneSvg = ({ colors = [], printing = false, low = false, empty = false, night = false } = {}) => {
+  const k = (day, dark) => (night ? dark : day);
+  const c = colors.length ? colors : ["#e8590c", "#1c7ed6", "#7048e8", "#2f9e44", "#f2b03d"];
+  const spools = SPOOLS.map(([x, y, fill], i) => spoolSvg(x, y, 9.3, c[(i + 1) % c.length], i === 8 && empty ? 0 : fill)).join("");
+  const spin = '<g class="spin"><circle class="hub" r="4.6"/><circle class="hole" r="2"/><path class="spoke" d="M0 -4.6V-2M0 2V4.6M-4.6 0H-2M2 0H4.6"/></g>';
+  const holes = Array.from({ length: 36 }, (_, i) => `<circle cx="${230 + (i % 9) * 11.5}" cy="${9 + Math.floor(i / 9) * 13}" r=".8"/>`).join("");
+  return `<svg class="shelf-art" viewBox="200 0 230 80" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <rect x="222" y="2" width="106" height="54" fill="${k("#e3c49a", "#5b4636")}" rx="1.5"/><g fill="${k("#b98f63", "#33261c")}">${holes}</g>
+    ${spools}
+    ${printing ? `<circle cx="275" cy="41" r="16" fill="${c[0]}" opacity=".2"/>` : ""}${spoolSvg(275, 41, 11.5, c[0], 1, printing ? spin : "")}
+    <rect x="214" y="62" width="216" height="4" fill="${k("#a87447", "#6b4d35")}" rx="1"/>
+    <rect x="222" y="66" width="8" height="14" fill="${k("#8a5a34", "#4f3827")}"/>
+    <rect x="414" y="66" width="8" height="14" fill="${k("#8a5a34", "#4f3827")}"/>
+    <rect x="236" y="57" width="26" height="5" fill="#ffc531" rx="0.8"/>
+    <rect x="238" y="53" width="18" height="4" fill="#3fb8e8" rx="0.8"/>
+    <g class="printer${printing ? " on" : ""}"><rect x="340" y="6" width="76" height="56" fill="#24303d" rx="4"/><rect x="345" y="11" width="66" height="43" rx="1.5" fill="${printing ? "#ffe6ad" : "#6a7789"}"/>
+    <path d="M345 24H411" stroke="#7b8794" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="368" y="19" width="17" height="12" fill="#3d4854" rx="1.5"/>
+    <path d="M373 31h7l-2.5 4.5h-2Z" fill="#8b98a8"/>
+    <rect x="351" y="50" width="54" height="2.5" fill="#59636f" rx="1"/>
+    ${printing ? `<path d="M362 50V42h6v-4h17v4h5v8Z" fill="${c[0]}"/><path d="M362 47h28M362 44.5h28M368 41.5h17" stroke="#000" stroke-width="0.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".25"/>` : ""}
+    <rect x="358" y="56" width="24" height="4" fill="#14191f" rx="1"/><rect x="359.5" y="57" width="13.5" height="2" fill="${printing ? "#ff9d2e" : "#8b98a8"}" rx="0.8"/><circle cx="406" cy="58" r="1.5" fill="#2fb457"/><path d="M390 6V2h16v4Z" fill="#59636f"/></g>
+    ${printing ? `<path class="strand" d="M286 36Q312 -2 356 4Q376 7 376.5 19" stroke="${c[0]}"/>` : ""}
+    ${low ? '<circle class="lb" cx="304" cy="33" r="5"/><path d="M304 30.2v3.2M304 35.4v.1" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>' : ""}
+  </svg>`;
+};
 
-export const sceneSvg = ({ colors = [], printing = false, low = false, empty = false } = {}) => {
-  const c = [...colors, "#e8590c", "#1c7ed6", "#7048e8", "#868e96"].slice(0, 3);
-  return `<svg class="shelf-art" viewBox="0 0 220 80" aria-hidden="true">${printing ? bigSpoolSvg(c[0], low) : shelfSvg(c, low, empty)}</svg>`;
+// The picture fades in right of the header's text, whatever its length and the card's width: --sf0 and --sf1 are where
+// the fade starts and ends in the picture. `limit`: the share of the picture the text may cover at most.
+export const fitScene = (root, text, limit) => {
+  const banner = root?.querySelector?.(".banner");
+  const box = banner?.querySelector?.(".fc-art")?.getBoundingClientRect?.();
+  if (!box?.width || !banner.style?.setProperty) return;
+  let end = 0;
+  for (const n of banner.querySelectorAll(text)) {
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    end = Math.max(end, Math.min(n.getBoundingClientRect().right, range.getBoundingClientRect().right));
+  }
+  const from = Math.round(Math.min(Math.max(end - box.left - 4, 0), box.width * limit));
+  banner.style.setProperty("--sf0", `${from}px`);
+  banner.style.setProperty("--sf1", `${from + Math.round(box.width * 0.15)}px`);
 };
 
 export const BANNER_STYLE = `
-  .banner { position: relative; overflow: hidden; height: var(--fc-banner-h, 90px); color: #2b2118; background: #fff5ec; }
-  .banner.night { color: #fff; background: #231c15; }
-  /* The shelf (viewBox 220 × 80, 82 px high) stands on the strip; the box shows its right part only on a narrow card. */
-  .fc-art { position: absolute; right: 8px; bottom: var(--fc-ground-h, 6px); height: 82px; width: var(--fc-art-w, 226px); overflow: hidden; }
-  .shelf-art { position: absolute; right: 0; bottom: 0; height: 100%; width: 226px; display: block; overflow: visible; }
-  .shelf-art .board { fill: #c9a27e; } .shelf-art .bracket { fill: #b08a67; }
-  .shelf-art .flange { fill: #f4e6d8; stroke: #c9a27e; stroke-width: 2; }
-  .shelf-art .hub { fill: #fff5ec; stroke: #c9a27e; stroke-width: 2; } .shelf-art .hole { fill: #c9a27e; }
-  .shelf-art .wind { fill: none; stroke: rgba(255,255,255,.35); stroke-width: 1.5; stroke-linecap: round; }
-  .shelf-art .spoke { stroke: #c9a27e; stroke-width: 1.5; stroke-linecap: round; }
-  .shelf-art .empty .flange { fill: none; stroke-dasharray: 4 4; }
+  .banner { position: relative; overflow: hidden; height: var(--fc-banner-h, 90px); color: #2b2118; background: linear-gradient(#fdeee2, #f7d3b8); }
+  .banner.night { color: #fff; background: linear-gradient(#33261e, #46342a); }
+  /* The workshop stands on the strip and fades in after the text; --fc-art-w is the width the text leaves it. */
+  .fc-art { position: absolute; right: 0; bottom: var(--fc-ground-h, 10px); width: 230px; height: 80px;
+            -webkit-mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); }
+  .shelf-art { display: block; width: 100%; height: 100%; }
+  .shelf-art .flange { fill: #fff; stroke: #8b98a8; stroke-width: .8; }
+  .shelf-art .hub { fill: #fff; } .shelf-art .hole { fill: #59636f; }
+  .shelf-art .wind { fill: none; stroke: rgba(0,0,0,.18); stroke-width: .8; }
+  .shelf-art .spoke { stroke: #59636f; stroke-width: 1.2; stroke-linecap: round; }
+  .shelf-art .empty .flange { fill: none; stroke-width: 1.2; stroke-dasharray: 3 2.4; }
   .shelf-art .spin { animation: fc-spin 9.6s linear infinite; transform-box: fill-box; transform-origin: center; }
-  .shelf-art .strand { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 6 5; animation: fc-feed 1.2s linear infinite; }
-  .shelf-art .lb { fill: var(--fc-warn); stroke: #fff5ec; stroke-width: 2; }
-  .night .shelf-art .board { fill: #7a5c40; } .night .shelf-art .bracket { fill: #6a4f37; }
-  .night .shelf-art .flange { fill: #3a2e22; stroke: #7a5c40; }
-  .night .shelf-art .hub { fill: #231c15; stroke: #7a5c40; } .night .shelf-art .hole, .night .shelf-art .spoke { fill: #7a5c40; stroke: #7a5c40; }
-  .night .shelf-art .lb { stroke: #231c15; }
-  .night .shelf-art .empty .flange { fill: none; }
-  /* The ground strip: the shelf's wood, filled from the left with the print's progress. */
-  .fc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fc-ground-h, 6px); background: #d9b48f; }
-  .night .fc-ground { background: #8a6a4b; }
+  .shelf-art .strand { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 6 5; animation: fc-feed 1.2s linear infinite; }
+  .shelf-art .lb { fill: var(--fc-warn); stroke: #fff; stroke-width: 1.2; }
+  .night .shelf-art .flange { fill: #aeb8c6; } .night .shelf-art .hub { fill: #c4cdd8; }
+  .night .shelf-art .empty .flange { fill: none; stroke: #aeb8c6; }
+  /* The ground strip: the wooden floor, filled from the left with the print's progress. */
+  .fc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fc-ground-h, 10px); background: linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
+  .night .fc-ground { background: linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }
   .fc-ground > div { height: 100%; background: var(--fc-warn); }
   /* While printing, a light runs along the filled part. */
   .fc-ground > div.run { background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); background-size: 60px 100%;
                          background-repeat: no-repeat; animation: fc-shine 2.4s linear infinite; }
-  .htext { position: absolute; z-index: 1; left: 12px; top: 0; bottom: var(--fc-ground-h, 6px); right: calc(var(--fc-art-w, 226px) + 16px);
+  .htext { position: absolute; z-index: 1; left: 12px; top: 0; bottom: var(--fc-ground-h, 10px); right: calc(var(--fc-art-w, 226px) + 16px);
            display: flex; align-items: center; gap: 10px; min-width: 0; }
   .htext .titles { flex: 1 1 auto; min-width: 0; gap: 1px; justify-content: center; }
   .banner .name { font-weight: 600; }
@@ -286,13 +305,14 @@ export const BANNER_STYLE = `
   .banner.night .titles .sub { color: color-mix(in srgb, var(--c) 55%, #ffffff); }
   .banner .chip { line-height: 16px; background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.8)); color: color-mix(in srgb, var(--c) 65%, #2b2118); }
   .banner.night .chip { background: color-mix(in srgb, var(--c) 30%, rgba(20,14,8,.55)); color: color-mix(in srgb, var(--c) 40%, #ffffff); }
-  .banner.zoomable .fc-art { right: 32px; } .banner.zoomable .htext { right: calc(var(--fc-art-w, 226px) + 40px); }
+  .banner.zoomable .fc-art { right: 26px; --sf2: 14px; } .banner.zoomable .htext { right: calc(var(--fc-art-w, 226px) + 40px); }
   .banner .zoom { position: absolute; z-index: 2; top: 5px; right: 5px; margin: 0; color: #5c4630; background: rgba(255,255,255,.55);
                   box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
   .banner.night .zoom { color: #f1e6da; background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
   @container fc-card (max-width: 420px) { .banner { --fc-art-w: 120px; } }
-  @container fc-card (max-width: 300px) { .banner { --fc-art-w: 66px; } }
-  @container fc-card (max-width: 220px) { .banner { --fc-art-w: 0px; } }
+  @container fc-card (max-width: 330px) { .fc-art { width: 172px; height: 60px; } }
+  @container fc-card (max-width: 300px) { .banner { --fc-art-w: 66px; } .fc-art { width: 126px; height: 44px; } }
+  @container fc-card (max-width: 220px) { .banner { --fc-art-w: 0px; } .fc-art { display: none; } }
   @keyframes fc-spin { to { transform: rotate(360deg); } }
   @keyframes fc-feed { to { stroke-dashoffset: -22; } }
   @keyframes fc-shine { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }

@@ -30,7 +30,7 @@ import {
   valid,
 } from "./helpers.js";
 import { discoverAMS, found, inventoryOptions, managerPath, sourcesOf } from "./entity-discovery.js";
-import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, sceneSvg } from "./styles.js";
+import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, MINI_STYLE, fitScene, sceneSvg } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
 
 
@@ -138,9 +138,9 @@ export const isNight = (hass, config) => {
 
 export let fcUid = 0;
 
-// The banner's ground strip (the shelf's wood), that the title block keeps clear of, and the gap between the title and the
+// The banner's ground strip (the wooden floor), that the title block keeps clear of, and the gap between the title and the
 // status pill on its row (.trow).
-export const PILL_GROUND_PX = 6;
+export const PILL_GROUND_PX = 10;
 export const PILL_GAP_PX = 8;
 
 // A text's whole width (px, fractional), cut or not: its text measured by a range, which neither the ellipsis nor the
@@ -295,6 +295,7 @@ export class FilamentCard extends HTMLElement {
       });
       if (out) t.classList.add("pill-dot");
     }
+    fitScene(this.shadowRoot, ".htext :is(.name, .sub, .chip)", 0.6);
   }
 
   _watchPill() {
@@ -584,6 +585,7 @@ export class FilamentCard extends HTMLElement {
       printing: p?.state === "running",
       low: m.low.count > 0,
       empty: m.consumed.count > 0,
+      night: !!night,
     });
     return `
       <div class="banner${night}${zoom ? " zoomable" : ""}"><div class="fc-art">${art}</div><div class="fc-ground">${progress}</div>

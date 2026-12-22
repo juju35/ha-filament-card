@@ -36,7 +36,7 @@ The cards read the sensors the add-on pushes to Home Assistant (`sensor.filament
   - **Stock**: the spools in stock per material (a bar and a list), with the empty ones next to them; with many materials, the most stocked ones by name and the rest gathered in one row
   - **Prints**: the last print (weight, cost, energy, duration, finished or failed), the weight, cost and energy of the last days with a bar per day, and the previous prints
 - `default_tab: auto` opens the **Alerts** when there is something to check, the **Stock** otherwise
-- **Illustrated header** (90 px), quiet unless a printer prints: at rest, a still shelf of spools in the colors of the materials you stock, as full as they show, with an amber badge on the nearly empty one when spools run low; while printing, one big spool turns slowly and feeds its strand, and a light runs along the strip filled with the print's progress (see [Animations](#animations)). Night with Home Assistant's dark theme; `illustration_theme` forces day or night, `illustration: false` brings back the classic header
+- **Illustrated header** (90 px), quiet unless a printer prints: a workshop with a pegboard of spools in the colors of the materials you stock and a 3D printer; at rest the printer is off, with an amber badge on the nearly empty spool when spools run low; while printing, the spool in use turns slowly and feeds its strand to the lit printer, and a light runs along the strip filled with the print's progress (see [Animations](#animations)). Night with Home Assistant's dark theme; `illustration_theme` forces day or night, `illustration: false` brings back the classic header
 - Header icon and status pill in the color of the most urgent status: red for a tray to link, blue for usage to confirm, amber for low stock or a print in progress, green when all is fine
 - **Mini card**: the header alone (title, status, print progress), with a detail button (top right) that shows the full card and back; a click anywhere outside the card brings the compact view back
 - Click a tile, a printer or the last print to open its Home Assistant history (more-info dialog)
@@ -183,7 +183,7 @@ default_tab: prints
 | Option | Card | Default | Description |
 |---|---|---|---|
 | `title` | both | `Filament` (translated) | Card title |
-| `illustration` | both | `true` | Illustrated header (a still shelf of spools, a big spool turning while printing); `false` shows the classic header |
+| `illustration` | both | `true` | Illustrated header (a workshop with its spools and its printer, the spool in use turning while printing); `false` shows the classic header |
 | `illustration_theme` | both | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_title` | both | `true` | Show the title in the header |
 | `show_subtitle` | both | `true` | Show the subtitle (print in progress, or spools in stock and running low) |
@@ -213,7 +213,7 @@ default_tab: prints
 
 ### Animations
 
-The header moves only while a printer prints; at rest the shelf stands still. Every animation honours `prefers-reduced-motion`.
+The header moves only while a printer prints; at rest the workshop stands still. Every animation honours `prefers-reduced-motion`.
 
 A print in progress: the big spool, in the color of the most stocked material, turns slowly and feeds its strand, and a light runs along the strip filled with the print's progress:
 
@@ -280,7 +280,7 @@ The header alone; the detail button (top right) opens the full card's content:
 
 ### Narrow cards
 
-The full card at 6 of 12 columns of a phone's Sections view (the shelf keeps the spool in use, the tiles go two by two) and the mini card at 3 columns:
+The full card at 6 of 12 columns of a phone's Sections view (the picture keeps the printer, the tiles go two by two) and the mini card at 3 columns:
 
 | Light | Dark |
 |---|---|
