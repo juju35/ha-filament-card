@@ -317,7 +317,7 @@ The source is split into ES modules under `src/` (entry `src/index.js`); `npm ru
 
 1. Bump `version` in `package.json`
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-filament-card/blob/main/CHANGELOG.md)
-3. Merge a `feat` or `fix` pull request into `main`: the **Release** workflow builds the card, creates the tag and the GitHub release with the changelog sections as notes, and attaches `filament-card.js` and its translation files
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it builds the card, creates the tag and the GitHub release with the changelog sections as notes, and attaches `filament-card.js` and its translation files
 
 ## Translations
 
