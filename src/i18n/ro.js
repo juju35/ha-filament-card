@@ -81,6 +81,7 @@ export default {
   zoom_in: "Afișează detalii",
   zoom_out: "Afișează mai puțin",
   title: "Titlu",
+  animations: "Animații",
   illustration: "Ilustrație animată",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

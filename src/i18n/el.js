@@ -81,6 +81,7 @@ export default {
   zoom_in: "Εμφάνιση λεπτομερειών",
   zoom_out: "Εμφάνιση λιγότερων",
   title: "Τίτλος",
+  animations: "Κινούμενα σχέδια",
   illustration: "Κινούμενη εικονογράφηση",
   illustration_theme: "Θέμα εικονογράφησης",
   theme_auto: "Αυτόματο (ακολουθεί το θέμα)",

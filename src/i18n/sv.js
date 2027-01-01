@@ -81,6 +81,7 @@ export default {
   zoom_in: "Visa detaljer",
   zoom_out: "Visa mindre",
   title: "Titel",
+  animations: "Animationer",
   illustration: "Animerad illustration",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt (följer temat)",

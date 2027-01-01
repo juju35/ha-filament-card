@@ -81,6 +81,7 @@ export default {
   zoom_in: "Részletek",
   zoom_out: "Kevesebb",
   title: "Cím",
+  animations: "Animációk",
   illustration: "Animált illusztráció",
   illustration_theme: "Az illusztráció témája",
   theme_auto: "Automatikus (követi a témát)",

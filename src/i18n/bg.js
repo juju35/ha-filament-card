@@ -81,6 +81,7 @@ export default {
   zoom_in: "Покажи подробности",
   zoom_out: "Покажи по-малко",
   title: "Заглавие",
+  animations: "Анимации",
   illustration: "Анимирана илюстрация",
   illustration_theme: "Тема на илюстрацията",
   theme_auto: "Автоматично (следва темата)",
