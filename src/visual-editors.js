@@ -9,6 +9,7 @@ export const DEFAULTS = {
   low_threshold: 10,
   compact_stock: true,
   illustration: true,
+  animations: true,
   illustration_theme: "auto",
   show_title: true,
   show_subtitle: true,
@@ -25,7 +26,7 @@ export const DEFAULTS = {
 
 export class FilamentCardEditor extends HTMLElement {
   static get toggles() {
-    return ["illustration", "show_title", "show_subtitle", "show_summary", "show_printers", "show_idle_printers", "show_tabs"];
+    return ["illustration", "animations", "show_title", "show_subtitle", "show_summary", "show_printers", "show_idle_printers", "show_tabs"];
   }
 
   setConfig(config) {
@@ -176,6 +177,6 @@ export const cleanConfig = (value) => {
 // The full card's options too: the detail button shows the full card's content with this same configuration.
 export class FilamentMiniCardEditor extends FilamentCardEditor {
   static get toggles() {
-    return ["illustration", "show_title", "show_subtitle", "zoom", "show_summary", "show_printers", "show_idle_printers", "show_tabs"];
+    return ["illustration", "animations", "show_title", "show_subtitle", "zoom", "show_summary", "show_printers", "show_idle_printers", "show_tabs"];
   }
 }

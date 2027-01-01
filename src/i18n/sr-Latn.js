@@ -81,6 +81,7 @@ export default {
   zoom_in: "Prikaži detalje",
   zoom_out: "Prikaži manje",
   title: "Naslov",
+  animations: "Animacije",
   illustration: "Animirana ilustracija",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Automatski (prati temu)",

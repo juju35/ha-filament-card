@@ -81,6 +81,7 @@ export default {
   zoom_in: "Rādīt detaļas",
   zoom_out: "Rādīt mazāk",
   title: "Virsraksts",
+  animations: "Animācijas",
   illustration: "Animēta ilustrācija",
   illustration_theme: "Ilustrācijas motīvs",
   theme_auto: "Automātiski (seko motīvam)",

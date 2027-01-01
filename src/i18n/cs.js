@@ -81,6 +81,7 @@ export default {
   zoom_in: "Zobrazit podrobnosti",
   zoom_out: "Zobrazit méně",
   title: "Název",
+  animations: "Animace",
   illustration: "Animovaná ilustrace",
   illustration_theme: "Motiv ilustrace",
   theme_auto: "Automaticky (podle motivu)",
